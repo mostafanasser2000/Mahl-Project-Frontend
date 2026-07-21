@@ -28,7 +28,10 @@ export default function SetupAdmin() {
     api
       .get<{ adminExists: boolean }>("/auth/check-setup")
       .then((data) => setAdminExists(data.adminExists))
-      .catch(() => {})
+      .catch((err) => {
+        const message = err instanceof Error ? err.message : "فشل الاتصال بالخادم الرئيسي";
+        toast.error(`خطأ الاتصال: ${message}`);
+      })
       .finally(() => setChecking(false));
   }, []);
 
