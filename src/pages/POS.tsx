@@ -20,9 +20,11 @@ import { useCreateInvoice, CartItem } from "@/hooks/useInvoices";
 import { useAuth } from "@/hooks/useAuth";
 import { ProductSearch } from "@/components/pos/ProductSearch";
 import { CartSection } from "@/components/pos/CartSection";
+import { cn } from "@/lib/utils";
 
 export default function POS() {
   const [cart, setCart] = useState<CartItem[]>([]);
+  const [activeTab, setActiveTab] = useState<"products" | "cart">("products");
   const [selectedCustomer, setSelectedCustomer] = useState<string>("cash");
   const [customerName, setCustomerName] = useState<string>("");
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
@@ -149,9 +151,40 @@ export default function POS() {
     <div className="space-y-6">
       <PageHeader title={AR.pos.title} />
 
+      {/* Mobile view selector (Tabs) */}
+      <div className="flex border-b lg:hidden mb-4">
+        <button
+          className={cn(
+            "flex-1 py-3 text-center font-bold border-b-2 text-sm transition-colors",
+            activeTab === "products"
+              ? "border-primary text-primary"
+              : "border-transparent text-muted-foreground hover:text-foreground"
+          )}
+          onClick={() => setActiveTab("products")}
+        >
+          المنتجات
+        </button>
+        <button
+          className={cn(
+            "flex-1 py-3 text-center font-bold border-b-2 text-sm transition-colors flex justify-center items-center gap-2",
+            activeTab === "cart"
+              ? "border-primary text-primary"
+              : "border-transparent text-muted-foreground hover:text-foreground"
+          )}
+          onClick={() => setActiveTab("cart")}
+        >
+          <span>السلة</span>
+          {itemsCount > 0 && (
+            <span className="rounded-full bg-primary px-2 py-0.5 text-xs text-primary-foreground">
+              {itemsCount}
+            </span>
+          )}
+        </button>
+      </div>
+
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Products Search Section */}
-        <div className="lg:col-span-2 space-y-4">
+        <div className={cn("lg:col-span-2 space-y-4", activeTab !== "products" && "hidden lg:block")}>
           <ProductSearch
             products={products}
             categories={categories}
@@ -182,7 +215,7 @@ export default function POS() {
         </div>
 
         {/* Cart Section */}
-        <div className="lg:col-span-1">
+        <div className={cn("lg:col-span-1", activeTab !== "cart" && "hidden lg:block")}>
           <CartSection
             cart={cart}
             customers={customers}

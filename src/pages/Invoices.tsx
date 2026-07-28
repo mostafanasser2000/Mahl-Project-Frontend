@@ -194,7 +194,7 @@ export default function Invoices() {
       />
 
       {/* Stats Cards */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground text-right">
@@ -302,11 +302,11 @@ export default function Invoices() {
                   value={search}
                   onChange={setSearch}
                   placeholder="بحث باسم العميل أو رقم الفاتورة..."
-                  className="w-64"
+                  className="w-full sm:w-64"
                 />
 
                 <Select value={paymentFilter} onValueChange={setPaymentFilter}>
-                  <SelectTrigger className="w-44 text-right">
+                  <SelectTrigger className="w-full sm:w-44 text-right">
                     <SelectValue placeholder="نوع الدفع" />
                   </SelectTrigger>
                   <SelectContent>
@@ -336,7 +336,83 @@ export default function Invoices() {
                 </div>
               ) : (
                 <>
-                  <div className="overflow-x-auto">
+                  {/* Mobile Card Layout */}
+                  <div className="grid gap-4 sm:hidden">
+                    {paginatedInvoices.map((invoice) => {
+                      const returnsSum = invoice.returns?.reduce((s, r) => s + r.total_refund, 0) || 0;
+                      const netTotal = Math.max(0, invoice.total_amount - returnsSum);
+
+                      return (
+                        <Card
+                          key={invoice.id}
+                          className="cursor-pointer hover:shadow-md transition-shadow"
+                          onClick={() => setSelectedInvoice(invoice)}
+                        >
+                          <CardContent className="p-4 space-y-3">
+                            <div className="flex items-center justify-between">
+                              <span className="font-mono text-sm font-bold text-muted-foreground">
+                                #{invoice.id.slice(0, 8)}
+                              </span>
+                              <Badge
+                                variant={invoice.is_credit ? "destructive" : invoice.payment_status === "pending" ? "outline" : "default"}
+                                className={invoice.payment_status === "pending" ? "border-yellow-500 text-yellow-600" : ""}
+                              >
+                                {invoice.is_credit ? "آجل" : invoice.payment_status === "pending" ? "كاش مؤجل" : "نقدي"}
+                              </Badge>
+                            </div>
+
+                            <div className="flex justify-between items-center my-1">
+                              <div className="space-y-0.5 text-right">
+                                <span className="text-xs text-muted-foreground block">العميل</span>
+                                <span className="font-semibold text-sm">
+                                  {invoice.customer?.name || invoice.customer_name || "عميل نقدي"}
+                                </span>
+                              </div>
+                              <div className="text-left space-y-0.5">
+                                <span className="text-xs text-muted-foreground block">المبلغ</span>
+                                <span className="font-bold text-sm">
+                                  {netTotal !== invoice.total_amount ? (
+                                    <span className="text-primary">{formatCurrency(netTotal)}</span>
+                                  ) : (
+                                    formatCurrency(invoice.total_amount)
+                                  )}
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center justify-between border-t pt-2 mt-2 text-xs text-muted-foreground">
+                              <div>
+                                {formatDate(invoice.created_at)} | {formatTime(invoice.created_at)}
+                              </div>
+                              <div className="flex items-center gap-2">
+                                {invoice.payment_status === "pending" ? (
+                                  <span className="text-yellow-600 font-bold flex items-center gap-1">
+                                    <AlertCircle className="h-3 w-3" /> غير محصل
+                                  </span>
+                                ) : (
+                                  <span className="text-green-600 font-bold">مكتمل</span>
+                                )}
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-7 w-7"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setSelectedInvoice(invoice);
+                                  }}
+                                >
+                                  <Eye className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      );
+                    })}
+                  </div>
+
+                  {/* Desktop Table Layout */}
+                  <div className="hidden sm:block overflow-x-auto">
                     <Table>
                       <TableHeader>
                         <TableRow>
@@ -474,66 +550,136 @@ export default function Invoices() {
                   </div>
                 </div>
               ) : (
-                <div className="overflow-x-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="text-right">رقم الفاتورة</TableHead>
-                        <TableHead className="text-right">التاريخ والوقت</TableHead>
-                        <TableHead className="text-right">اسم المشتري</TableHead>
-                        <TableHead className="text-right">المبلغ المستحق</TableHead>
-                        <TableHead className="text-center">الإجراءات</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {allUnpaidDelayed.map((invoice) => {
-                        const returnsSum = invoice.returns?.reduce((s, r) => s + r.total_refund, 0) || 0;
-                        const netTotal = Math.max(0, invoice.total_amount - returnsSum);
+                <>
+                  {/* Mobile Card Layout */}
+                  <div className="grid gap-4 sm:hidden">
+                    {allUnpaidDelayed.map((invoice) => {
+                      const returnsSum = invoice.returns?.reduce((s, r) => s + r.total_refund, 0) || 0;
+                      const netTotal = Math.max(0, invoice.total_amount - returnsSum);
 
-                        return (
-                          <TableRow key={invoice.id}>
-                            <TableCell className="font-mono">#{invoice.id.slice(0, 8)}</TableCell>
-                            <TableCell>{formatDate(invoice.created_at)} - {formatTime(invoice.created_at)}</TableCell>
-                            <TableCell>{invoice.customer?.name || invoice.customer_name || "عميل نقدي"}</TableCell>
-                            <TableCell className="font-bold text-yellow-600">
-                              {netTotal !== invoice.total_amount ? (
-                                <div className="space-y-0.5 text-right">
-                                  <div className="text-xs text-muted-foreground/60 line-through font-normal">
-                                    {formatCurrency(invoice.total_amount)}
+                      return (
+                        <Card
+                          key={invoice.id}
+                          className="cursor-pointer hover:shadow-md transition-shadow"
+                          onClick={() => setSelectedInvoice(invoice)}
+                        >
+                          <CardContent className="p-4 space-y-3">
+                            <div className="flex items-center justify-between">
+                              <span className="font-mono text-sm font-bold text-muted-foreground">
+                                #{invoice.id.slice(0, 8)}
+                              </span>
+                              <Badge variant="outline" className="border-yellow-500 text-yellow-600">
+                                كاش مؤجل
+                              </Badge>
+                            </div>
+
+                            <div className="flex justify-between items-center">
+                              <div className="space-y-0.5 text-right">
+                                <span className="text-xs text-muted-foreground block">العميل</span>
+                                <span className="font-semibold text-sm">
+                                  {invoice.customer?.name || invoice.customer_name || "عميل نقدي"}
+                                </span>
+                              </div>
+                              <div className="text-left space-y-0.5">
+                                <span className="text-xs text-muted-foreground block">المبلغ المستحق</span>
+                                <span className="font-bold text-yellow-600 text-sm">
+                                  {formatCurrency(netTotal)}
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center justify-between border-t pt-2 mt-2 text-xs text-muted-foreground">
+                              <div>
+                                {formatDate(invoice.created_at)} | {formatTime(invoice.created_at)}
+                              </div>
+                              <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-8 w-8"
+                                  onClick={() => setSelectedInvoice(invoice)}
+                                >
+                                  <Eye className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  className="text-green-600 border-green-200 hover:bg-green-50 dark:hover:bg-green-950/20 font-bold h-8"
+                                  onClick={() => confirmPayment.mutate(invoice.id)}
+                                  disabled={confirmPayment.isPending}
+                                >
+                                  تأكيد التحصيل
+                                </Button>
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      );
+                    })}
+                  </div>
+
+                  {/* Desktop Table Layout */}
+                  <div className="hidden sm:block overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead className="text-right">رقم الفاتورة</TableHead>
+                          <TableHead className="text-right">التاريخ والوقت</TableHead>
+                          <TableHead className="text-right">اسم المشتري</TableHead>
+                          <TableHead className="text-right">المبلغ المستحق</TableHead>
+                          <TableHead className="text-center">الإجراءات</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {allUnpaidDelayed.map((invoice) => {
+                          const returnsSum = invoice.returns?.reduce((s, r) => s + r.total_refund, 0) || 0;
+                          const netTotal = Math.max(0, invoice.total_amount - returnsSum);
+
+                          return (
+                            <TableRow key={invoice.id}>
+                              <TableCell className="font-mono">#{invoice.id.slice(0, 8)}</TableCell>
+                              <TableCell>{formatDate(invoice.created_at)} - {formatTime(invoice.created_at)}</TableCell>
+                              <TableCell>{invoice.customer?.name || invoice.customer_name || "عميل نقدي"}</TableCell>
+                              <TableCell className="font-bold text-yellow-600">
+                                {netTotal !== invoice.total_amount ? (
+                                  <div className="space-y-0.5 text-right">
+                                    <div className="text-xs text-muted-foreground/60 line-through font-normal">
+                                      {formatCurrency(invoice.total_amount)}
+                                    </div>
+                                    <div className="text-yellow-600 font-bold">
+                                      {formatCurrency(netTotal)}
+                                    </div>
                                   </div>
-                                  <div className="text-yellow-600 font-bold">
-                                    {formatCurrency(netTotal)}
-                                  </div>
-                                </div>
-                              ) : (
-                                formatCurrency(invoice.total_amount)
-                              )}
-                            </TableCell>
-                            <TableCell className="text-center flex justify-center gap-2">
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => setSelectedInvoice(invoice)}
-                              >
-                                <Eye className="h-4 w-4" />
-                              </Button>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                className="text-green-600 border-green-200 hover:bg-green-50 dark:hover:bg-green-950/20 font-bold"
-                                onClick={() => confirmPayment.mutate(invoice.id)}
-                                disabled={confirmPayment.isPending}
-                              >
-                                <CheckCircle2 className="h-4 w-4 ml-1.5 inline-block text-green-600" />
-                                تأكيد التحصيل
-                              </Button>
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                  </Table>
-                </div>
+                                ) : (
+                                  formatCurrency(invoice.total_amount)
+                                )}
+                              </TableCell>
+                              <TableCell className="text-center flex justify-center gap-2">
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => setSelectedInvoice(invoice)}
+                                >
+                                  <Eye className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  className="text-green-600 border-green-200 hover:bg-green-50 dark:hover:bg-green-950/20 font-bold"
+                                  onClick={() => confirmPayment.mutate(invoice.id)}
+                                  disabled={confirmPayment.isPending}
+                                >
+                                  <CheckCircle2 className="h-4 w-4 ml-1.5 inline-block text-green-600" />
+                                  تأكيد التحصيل
+                                </Button>
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </>
               )}
             </CardContent>
           </Card>

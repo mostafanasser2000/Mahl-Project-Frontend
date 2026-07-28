@@ -418,129 +418,258 @@ export default function Inventory() {
         </Select>
       </div>
 
-      {/* Products Table */}
-      <Card>
-        <CardContent className="p-0">
-          {isLoading ? (
-            <div className="p-6 space-y-3">
-              {[1, 2, 3, 4, 5].map((i) => (
-                <Skeleton key={i} className="h-12 w-full" />
-              ))}
-            </div>
-          ) : paginatedProducts.length === 0 ? (
+      {/* Products Table/Cards */}
+      {isLoading ? (
+        <Card>
+          <CardContent className="p-6 space-y-3">
+            {[1, 2, 3, 4, 5].map((i) => (
+              <Skeleton key={i} className="h-12 w-full" />
+            ))}
+          </CardContent>
+        </Card>
+      ) : paginatedProducts.length === 0 ? (
+        <Card>
+          <CardContent className="p-0">
             <EmptyState
               icon={Package}
               title="لا توجد منتجات"
               description={search ? "لا توجد نتائج للبحث" : "أضف منتجات جديدة لتظهر هنا"}
             />
-          ) : (
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{AR.inventory.productName}</TableHead>
-                    <TableHead>{AR.inventory.category}</TableHead>
-                    <TableHead>{AR.inventory.barcode}</TableHead>
-                    {isAdmin && <TableHead>{AR.inventory.buyPrice}</TableHead>}
-                    <TableHead>سعر كاش</TableHead>
-                    <TableHead>سعر آجل</TableHead>
-                    {isAdmin && <TableHead>{AR.inventory.profit}</TableHead>}
-                    <TableHead>{AR.inventory.stock}</TableHead>
-                    <TableHead>المبيعات</TableHead>
-                    <TableHead>{AR.common.actions}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {paginatedProducts.map((product, index) => (
-                    <TableRow
-                      key={product.id}
-                      className="table-row-hover animate-fade-in stagger-item cursor-pointer"
-                      style={{ animationDelay: `${index * 0.05}s` }}
-                      onClick={() => setViewingProduct(product)}
-                    >
-                      <TableCell className="font-medium">
-                        {product.name}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline">{product.category?.name || "-"}</Badge>
-                      </TableCell>
-                      <TableCell className="font-mono text-sm text-muted-foreground">
-                        {product.barcode || "-"}
-                      </TableCell>
-                      {isAdmin && (
-                        <TableCell className="price-display">
-                          {formatCurrency(product.buy_price)}
-                        </TableCell>
-                      )}
-                      <TableCell className="price-display text-success">
-                        {formatCurrency(product.sell_price_cash)}
-                      </TableCell>
-                      <TableCell className="price-display text-primary">
-                        {formatCurrency(product.sell_price_credit)}
-                      </TableCell>
-                      {isAdmin && (
-                        <TableCell className="price-display price-profit">
-                          {formatCurrency(product.sell_price_cash - product.buy_price)}
-                        </TableCell>
-                      )}
-                      <TableCell>{getStockBadge(product.stock)}</TableCell>
-                      <TableCell className="text-muted-foreground">
-                        {productSalesMap.get(product.id) || 0}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => setViewingProduct(product)}
-                          >
-                            <Eye className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => openEditDialog(product)}
-                          >
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="text-destructive hover:text-destructive"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                              <AlertDialogHeader>
-                                <AlertDialogTitle>حذف المنتج</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                  هل أنت متأكد من حذف "{product.name}"؟
-                                </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                <AlertDialogCancel>إلغاء</AlertDialogCancel>
-                                <AlertDialogAction
-                                  onClick={() => handleDelete(product.id)}
-                                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                                >
-                                  حذف
-                                </AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
+          </CardContent>
+        </Card>
+      ) : (
+        <>
+          {/* Mobile Card Layout */}
+          <div className="grid gap-4 sm:hidden">
+            {paginatedProducts.map((product, index) => {
+              const sales = productSalesMap.get(product.id) || 0;
+              return (
+                <Card
+                  key={product.id}
+                  className="cursor-pointer hover:shadow-md transition-shadow animate-fade-in stagger-item"
+                  style={{ animationDelay: `${index * 0.05}s` }}
+                  onClick={() => setViewingProduct(product)}
+                >
+                  <CardContent className="p-4 space-y-3">
+                    <div className="flex items-start justify-between">
+                      <div className="space-y-1">
+                        <h3 className="font-semibold text-base">{product.name}</h3>
+                        <div className="flex flex-wrap gap-1.5 items-center">
+                          <Badge variant="outline" className="text-xs">
+                            {product.category?.name || "-"}
+                          </Badge>
+                          {product.barcode && (
+                            <span className="font-mono text-[11px] text-muted-foreground">
+                              {product.barcode}
+                            </span>
+                          )}
                         </div>
-                      </TableCell>
+                      </div>
+                      <div>
+                        {getStockBadge(product.stock)}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 text-xs border-t border-b py-2 my-2 bg-muted/20 px-2 rounded-md">
+                      <div>
+                        <span className="text-muted-foreground block">سعر كاش</span>
+                        <span className="font-bold text-success text-sm">
+                          {formatCurrency(product.sell_price_cash)}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-muted-foreground block">سعر آجل</span>
+                        <span className="font-bold text-primary text-sm">
+                          {formatCurrency(product.sell_price_credit)}
+                        </span>
+                      </div>
+                      {isAdmin && (
+                        <>
+                          <div>
+                            <span className="text-muted-foreground block">سعر الشراء</span>
+                            <span className="font-bold text-muted-foreground">
+                              {formatCurrency(product.buy_price)}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-muted-foreground block">الربح (كاش)</span>
+                            <span className="font-bold text-green-600">
+                              {formatCurrency(product.sell_price_cash - product.buy_price)}
+                            </span>
+                          </div>
+                        </>
+                      )}
+                    </div>
+
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs text-muted-foreground">
+                        المبيعات: <span className="font-semibold text-foreground">{sales} قطعة</span>
+                      </span>
+
+                      <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8"
+                          onClick={() => setViewingProduct(product)}
+                        >
+                          <Eye className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8"
+                          onClick={() => openEditDialog(product)}
+                        >
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 text-destructive hover:text-destructive"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>حذف المنتج</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                هل أنت متأكد من حذف "{product.name}"؟
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>إلغاء</AlertDialogCancel>
+                              <AlertDialogAction
+                                onClick={() => handleDelete(product.id)}
+                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                              >
+                                حذف
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+
+          {/* Desktop Table Layout */}
+          <Card className="hidden sm:block">
+            <CardContent className="p-0">
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{AR.inventory.productName}</TableHead>
+                      <TableHead>{AR.inventory.category}</TableHead>
+                      <TableHead>{AR.inventory.barcode}</TableHead>
+                      {isAdmin && <TableHead>{AR.inventory.buyPrice}</TableHead>}
+                      <TableHead>سعر كاش</TableHead>
+                      <TableHead>سعر آجل</TableHead>
+                      {isAdmin && <TableHead>{AR.inventory.profit}</TableHead>}
+                      <TableHead>{AR.inventory.stock}</TableHead>
+                      <TableHead>المبيعات</TableHead>
+                      <TableHead>{AR.common.actions}</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                  </TableHeader>
+                  <TableBody>
+                    {paginatedProducts.map((product, index) => (
+                      <TableRow
+                        key={product.id}
+                        className="table-row-hover animate-fade-in stagger-item cursor-pointer"
+                        style={{ animationDelay: `${index * 0.05}s` }}
+                        onClick={() => setViewingProduct(product)}
+                      >
+                        <TableCell className="font-medium">
+                          {product.name}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="outline">{product.category?.name || "-"}</Badge>
+                        </TableCell>
+                        <TableCell className="font-mono text-sm text-muted-foreground">
+                          {product.barcode || "-"}
+                        </TableCell>
+                        {isAdmin && (
+                          <TableCell className="price-display">
+                            {formatCurrency(product.buy_price)}
+                          </TableCell>
+                        )}
+                        <TableCell className="price-display text-success">
+                          {formatCurrency(product.sell_price_cash)}
+                        </TableCell>
+                        <TableCell className="price-display text-primary">
+                          {formatCurrency(product.sell_price_credit)}
+                        </TableCell>
+                        {isAdmin && (
+                          <TableCell className="price-display price-profit">
+                            {formatCurrency(product.sell_price_cash - product.buy_price)}
+                          </TableCell>
+                        )}
+                        <TableCell>{getStockBadge(product.stock)}</TableCell>
+                        <TableCell className="text-muted-foreground">
+                          {productSalesMap.get(product.id) || 0}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => setViewingProduct(product)}
+                            >
+                              <Eye className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => openEditDialog(product)}
+                            >
+                              <Edit className="h-4 w-4" />
+                            </Button>
+                            <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="text-destructive hover:text-destructive"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent>
+                                <AlertDialogHeader>
+                                  <AlertDialogTitle>حذف المنتج</AlertDialogTitle>
+                                  <AlertDialogDescription>
+                                    هل أنت متأكد من حذف "{product.name}"؟
+                                  </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                  <AlertDialogCancel>إلغاء</AlertDialogCancel>
+                                  <AlertDialogAction
+                                    onClick={() => handleDelete(product.id)}
+                                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                  >
+                                    حذف
+                                  </AlertDialogAction>
+                                </AlertDialogFooter>
+                              </AlertDialogContent>
+                            </AlertDialog>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </CardContent>
+          </Card>
+        </>
+      )}
 
       {/* Pagination */}
       {totalPages > 1 && (
