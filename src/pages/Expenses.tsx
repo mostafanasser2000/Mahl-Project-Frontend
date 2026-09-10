@@ -59,8 +59,8 @@ export default function Expenses() {
   const [dateRange, setDateRange] = useState<{ from?: Date; to?: Date }>({});
   const [expenseDialogOpen, setExpenseDialogOpen] = useState(false);
   const [purchaseDialogOpen, setPurchaseDialogOpen] = useState(false);
-  const [deleteId, setDeleteId] = useState<string | null>(null);
-  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [deleteId, setDeleteId] = useState<number | string | null>(null);
+  const [expandedId, setExpandedId] = useState<number | string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
 

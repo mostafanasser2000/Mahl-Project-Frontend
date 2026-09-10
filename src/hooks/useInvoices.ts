@@ -11,9 +11,9 @@ export interface CartItem {
 export interface CreateInvoiceData {
   items: CartItem[];
   isCredit: boolean;
-  customerId?: string;
+  customerId?: number | string;
   customerName?: string;
-  userId: string;
+  userId: number | string;
   downPayment?: number;
   paymentStatus?: "paid" | "pending";
 }
@@ -31,7 +31,9 @@ export function useCreateInvoice() {
 
       if (variables.isCredit && variables.customerId) {
         queryClient.invalidateQueries({ queryKey: ["customers"] });
-        queryClient.invalidateQueries({ queryKey: ["customer", variables.customerId] });
+        queryClient.invalidateQueries({
+          queryKey: ["customer", variables.customerId],
+        });
         queryClient.invalidateQueries({ queryKey: ["customer-transactions"] });
       }
 
@@ -39,8 +41,8 @@ export function useCreateInvoice() {
         variables.isCredit
           ? "تم إنشاء فاتورة آجل بنجاح"
           : variables.paymentStatus === "pending"
-          ? "تم تسجيل فاتورة كاش مؤجل بنجاح"
-          : "تم إنشاء فاتورة نقدية بنجاح"
+            ? "تم تسجيل فاتورة كاش مؤجل بنجاح"
+            : "تم إنشاء فاتورة نقدية بنجاح",
       );
     },
     onError: (error: Error) => {
@@ -53,7 +55,8 @@ export function useCreateInvoice() {
 export function useConfirmDelayedPayment() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (invoiceId: string) => api.put(`/invoices/${invoiceId}/confirm-payment`),
+    mutationFn: (invoiceId: number | string) =>
+      api.put(`/invoices/${invoiceId}/confirm-payment`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["invoices"] });
       queryClient.invalidateQueries({ queryKey: ["invoices-history"] });
@@ -69,14 +72,14 @@ export function useConfirmDelayedPayment() {
 }
 
 export interface ReturnItemInput {
-  product_id?: string;
+  product_id?: number | string;
   product_name: string;
   quantity: number;
   price: number;
 }
 
 export interface CreateReturnInput {
-  invoiceId: string;
+  invoiceId: number | string;
   items: ReturnItemInput[];
 }
 
@@ -91,7 +94,9 @@ export function useCreateReturn() {
       queryClient.invalidateQueries({ queryKey: ["invoices-history"] });
       queryClient.invalidateQueries({ queryKey: ["customers"] });
       queryClient.invalidateQueries({ queryKey: ["customer-transactions"] });
-      queryClient.invalidateQueries({ queryKey: ["customer-transactions-with-user"] });
+      queryClient.invalidateQueries({
+        queryKey: ["customer-transactions-with-user"],
+      });
       queryClient.invalidateQueries({ queryKey: ["customer"] });
       queryClient.invalidateQueries({ queryKey: ["invoice-detail"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });

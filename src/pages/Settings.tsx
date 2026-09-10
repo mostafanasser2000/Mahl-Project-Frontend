@@ -87,7 +87,7 @@ export default function Settings() {
     }
   };
 
-  const handleDelete = (id: string) => {
+  const handleDelete = (id: number | string) => {
     if (confirm("هل أنت متأكد من حذف خطة التقسيط هذه؟")) {
       deleteConfig.mutate(id);
     }

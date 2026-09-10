@@ -21,34 +21,40 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useOverdueCustomers, OverdueCustomer } from "@/hooks/useOverdueCustomers";
+import {
+  useOverdueCustomers,
+  OverdueCustomer,
+} from "@/hooks/useOverdueCustomers";
 import { toast } from "sonner";
 
 interface OverdueCustomersSectionProps {
   onCustomerClick: (customer: OverdueCustomer) => void;
 }
 
-export function OverdueCustomersSection({ onCustomerClick }: OverdueCustomersSectionProps) {
+export function OverdueCustomersSection({
+  onCustomerClick,
+}: OverdueCustomersSectionProps) {
   const [daysFilter, setDaysFilter] = useState<string>("30");
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const { data: overdueCustomers = [], isLoading } = useOverdueCustomers(
-    parseInt(daysFilter)
+    parseInt(daysFilter),
   );
 
-  const customersWithPhone = overdueCustomers.filter(c => c.phone);
-  const selectedCustomers = selectedIds.size > 0 
-    ? customersWithPhone.filter(c => selectedIds.has(c.id))
-    : customersWithPhone;
+  const customersWithPhone = overdueCustomers.filter((c) => c.phone);
+  const selectedCustomers =
+    selectedIds.size > 0
+      ? customersWithPhone.filter((c) => selectedIds.has(c.id))
+      : customersWithPhone;
 
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
-      setSelectedIds(new Set(customersWithPhone.map(c => c.id)));
+      setSelectedIds(new Set(customersWithPhone.map((c) => c.id)));
     } else {
       setSelectedIds(new Set());
     }
   };
 
-  const handleSelectOne = (id: string, checked: boolean) => {
+  const handleSelectOne = (id: number, checked: boolean) => {
     const newSet = new Set(selectedIds);
     if (checked) {
       newSet.add(id);
@@ -63,22 +69,22 @@ export function OverdueCustomersSection({ onCustomerClick }: OverdueCustomersSec
       toast.error("لا يوجد عملاء محددين لديهم أرقام هاتف");
       return;
     }
-    
+
     // Open WhatsApp for each customer with a small delay
     selectedCustomers.forEach((customer, index) => {
       setTimeout(() => {
-        const phone = customer.phone!.startsWith("0") 
-          ? `20${customer.phone!.slice(1)}` 
+        const phone = customer.phone!.startsWith("0")
+          ? `20${customer.phone!.slice(1)}`
           : customer.phone;
-        
+
         const message = encodeURIComponent(
-          `مرحباً ${customer.name}،\n\nنود تذكيركم بأن لديكم مبلغ مستحق قدره ${formatCurrency(customer.total_debt)}.\n\nنرجو التواصل معنا لتسوية الحساب.\n\nشكراً لكم.`
+          `مرحباً ${customer.name}،\n\nنود تذكيركم بأن لديكم مبلغ مستحق قدره ${formatCurrency(customer.total_debt)}.\n\nنرجو التواصل معنا لتسوية الحساب.\n\nشكراً لكم.`,
         );
-        
+
         window.open(`https://wa.me/${phone}?text=${message}`, "_blank");
       }, index * 500); // 500ms delay between each
     });
-    
+
     toast.success(`جاري فتح ${selectedCustomers.length} محادثة واتساب`);
     setSelectedIds(new Set());
   };
@@ -87,7 +93,11 @@ export function OverdueCustomersSection({ onCustomerClick }: OverdueCustomersSec
     if (daysOverdue >= 90) {
       return <Badge variant="destructive">متأخر جداً</Badge>;
     } else if (daysOverdue >= 60) {
-      return <Badge className="bg-warning text-warning-foreground hover:bg-warning/90">متأخر</Badge>;
+      return (
+        <Badge className="bg-warning text-warning-foreground hover:bg-warning/90">
+          متأخر
+        </Badge>
+      );
     } else {
       return <Badge variant="secondary">تأخر بسيط</Badge>;
     }
@@ -95,7 +105,7 @@ export function OverdueCustomersSection({ onCustomerClick }: OverdueCustomersSec
 
   const totalOverdueDebt = overdueCustomers.reduce(
     (sum, c) => sum + c.total_debt,
-    0
+    0,
   );
 
   if (isLoading) {
@@ -141,8 +151,8 @@ export function OverdueCustomersSection({ onCustomerClick }: OverdueCustomersSec
             disabled={customersWithPhone.length === 0}
           >
             <MessageCircle className="h-4 w-4" />
-            {selectedIds.size > 0 
-              ? `إرسال تذكير (${selectedIds.size})` 
+            {selectedIds.size > 0
+              ? `إرسال تذكير (${selectedIds.size})`
               : "إرسال تذكير للكل"}
           </Button>
           <Select value={daysFilter} onValueChange={setDaysFilter}>
@@ -172,11 +182,15 @@ export function OverdueCustomersSection({ onCustomerClick }: OverdueCustomersSec
                 <TableRow>
                   <TableHead className="w-12">
                     <Checkbox
-                      checked={selectedIds.size === customersWithPhone.length && customersWithPhone.length > 0}
+                      checked={
+                        selectedIds.size === customersWithPhone.length &&
+                        customersWithPhone.length > 0
+                      }
                       onCheckedChange={handleSelectAll}
                       disabled={customersWithPhone.length === 0}
                     />
                   </TableHead>
+                  <TableHead>رقم العميل</TableHead>
                   <TableHead>العميل</TableHead>
                   <TableHead>رقم الهاتف</TableHead>
                   <TableHead>المبلغ المستحق</TableHead>
@@ -194,9 +208,17 @@ export function OverdueCustomersSection({ onCustomerClick }: OverdueCustomersSec
                     <TableCell onClick={(e) => e.stopPropagation()}>
                       <Checkbox
                         checked={selectedIds.has(customer.id)}
-                        onCheckedChange={(checked) => handleSelectOne(customer.id, !!checked)}
+                        onCheckedChange={(checked) =>
+                          handleSelectOne(customer.id, !!checked)
+                        }
                         disabled={!customer.phone}
                       />
+                    </TableCell>
+                    <TableCell
+                      onClick={() => onCustomerClick(customer)}
+                      className="font-mono font-semibold text-primary"
+                    >
+                      {customer.id}
                     </TableCell>
                     <TableCell onClick={() => onCustomerClick(customer)}>
                       <div className="flex items-center gap-2">
@@ -208,7 +230,10 @@ export function OverdueCustomersSection({ onCustomerClick }: OverdueCustomersSec
                     </TableCell>
                     <TableCell onClick={() => onCustomerClick(customer)}>
                       {customer.phone ? (
-                        <span dir="ltr" className="inline-flex items-center gap-1 text-sm">
+                        <span
+                          dir="ltr"
+                          className="inline-flex items-center gap-1 text-sm"
+                        >
                           <Phone className="h-3 w-3" />
                           {customer.phone}
                         </span>
@@ -222,7 +247,8 @@ export function OverdueCustomersSection({ onCustomerClick }: OverdueCustomersSec
                       </span>
                     </TableCell>
                     <TableCell onClick={() => onCustomerClick(customer)}>
-                      {customer.total_debt > 0 && customer.monthly_installment > 0 ? (
+                      {customer.total_debt > 0 &&
+                      customer.monthly_installment > 0 ? (
                         <span className="font-semibold text-primary">
                           {formatCurrency(customer.monthly_installment)} / شهر
                         </span>
@@ -231,9 +257,13 @@ export function OverdueCustomersSection({ onCustomerClick }: OverdueCustomersSec
                       )}
                     </TableCell>
                     <TableCell onClick={() => onCustomerClick(customer)}>
-                      <span className="font-medium">{customer.days_overdue} يوم</span>
+                      <span className="font-medium">
+                        {customer.days_overdue} يوم
+                      </span>
                     </TableCell>
-                    <TableCell onClick={() => onCustomerClick(customer)}>{getSeverityBadge(customer.days_overdue)}</TableCell>
+                    <TableCell onClick={() => onCustomerClick(customer)}>
+                      {getSeverityBadge(customer.days_overdue)}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>

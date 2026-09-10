@@ -24,7 +24,9 @@ export function ProductSearch({
   cartQuantities,
 }: ProductSearchProps) {
   const [search, setSearch] = useState("");
-  const [selectedCategoryId, setSelectedCategoryId] = useState<string>("all");
+  const [selectedCategoryId, setSelectedCategoryId] = useState<number | "all">(
+    "all",
+  );
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Filter products based on search term AND selected category
@@ -34,14 +36,18 @@ export function ProductSearch({
       if (!product.is_active || product.stock <= 0) return false;
 
       const matchesCategory =
-        selectedCategoryId === "all" || product.category_id === selectedCategoryId;
+        selectedCategoryId === "all" ||
+        product.category_id === selectedCategoryId;
 
       const query = search.trim().toLowerCase();
       const matchesSearch =
         query === "" ||
         product.name.toLowerCase().includes(query) ||
+        (product.sku && product.sku.toLowerCase().includes(query)) ||
         (product.barcode && product.barcode.toLowerCase().includes(query)) ||
-        (product.category?.name && product.category.name.toLowerCase().includes(query));
+        (product.category?.name &&
+          product.category.name.toLowerCase().includes(query)) ||
+        String(product.id) === query;
 
       return matchesCategory && matchesSearch;
     });
@@ -65,14 +71,17 @@ export function ProductSearch({
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="ابحث بالاسم، الفئة، أو الرمز السريع (اضغط Enter للإضافة السريعة)..."
+          placeholder="ابحث بالاسم، الباركود، أو الفئة..."
           className="pr-10 text-base py-5"
           autoComplete="off"
         />
       </div>
 
       {/* Category Tabs */}
-      <div className="flex gap-1.5 overflow-x-auto pb-2 scrollbar-none" dir="rtl">
+      <div
+        className="flex gap-1.5 overflow-x-auto pb-2 scrollbar-none"
+        dir="rtl"
+      >
         <Button
           variant={selectedCategoryId === "all" ? "default" : "outline"}
           size="sm"
@@ -108,7 +117,9 @@ export function ProductSearch({
             {filteredProducts.map((product) => {
               const cartQty = cartQuantities[product.id] || 0;
               const remainingStock = product.stock - cartQty;
-              const displayPrice = isCredit ? product.sell_price_credit : product.sell_price_cash;
+              const displayPrice = isCredit
+                ? product.sell_price_credit
+                : product.sell_price_cash;
               const hasLowStock = remainingStock <= 5;
 
               return (
@@ -117,11 +128,13 @@ export function ProductSearch({
                   onClick={() => remainingStock > 0 && onSelect(product)}
                   className={cn(
                     "group relative flex flex-col justify-between p-3.5 rounded-xl border bg-card cursor-pointer transition-all hover:shadow-md hover:border-primary active:scale-[0.98]",
-                    cartQty > 0 ? "border-primary bg-primary/[0.03]" : "border-border",
-                    remainingStock === 0 && "opacity-50 cursor-not-allowed hover:border-border hover:shadow-none"
+                    cartQty > 0
+                      ? "border-primary bg-primary/[0.03]"
+                      : "border-border",
+                    remainingStock === 0 &&
+                      "opacity-50 cursor-not-allowed hover:border-border hover:shadow-none",
                   )}
                 >
-                  {/* Cart Quantity Indicator */}
                   {cartQty > 0 && (
                     <Badge className="absolute -top-1.5 -left-1.5 px-2 py-0.5 text-[11px] bg-primary text-primary-foreground font-bold shadow-sm rounded-full">
                       {cartQty}
@@ -133,12 +146,12 @@ export function ProductSearch({
                       <span className="text-[11px] text-muted-foreground truncate">
                         {product.category?.name || "بدون فئة"}
                       </span>
-                      {product.barcode && (
+                      {(product.barcode || product.sku) && (
                         <span
-                          className="text-[9px] bg-muted px-1.5 py-0.5 rounded font-mono text-muted-foreground shrink-0"
+                          className="text-[10px] bg-primary/10 text-primary font-bold px-1.5 py-0.5 rounded font-mono shrink-0"
                           dir="ltr"
                         >
-                          #{product.barcode}
+                          {product.barcode || product.sku}
                         </span>
                       )}
                     </div>
@@ -150,11 +163,15 @@ export function ProductSearch({
 
                   <div className="flex items-end justify-between mt-3 pt-2.5 border-t border-dashed">
                     <div className="flex flex-col">
-                      <span className="text-[10px] text-muted-foreground">السعر</span>
+                      <span className="text-[10px] text-muted-foreground">
+                        السعر
+                      </span>
                       <span
                         className={cn(
                           "font-bold text-sm",
-                          isCredit ? "text-primary" : "text-green-600 dark:text-green-400"
+                          isCredit
+                            ? "text-primary"
+                            : "text-green-600 dark:text-green-400",
                         )}
                       >
                         {formatCurrency(displayPrice)}
@@ -162,15 +179,17 @@ export function ProductSearch({
                     </div>
 
                     <div className="flex flex-col items-end">
-                      <span className="text-[10px] text-muted-foreground">المتاح</span>
+                      <span className="text-[10px] text-muted-foreground">
+                        المتاح
+                      </span>
                       <span
                         className={cn(
                           "text-xs font-semibold",
                           remainingStock === 0
                             ? "text-muted-foreground"
                             : hasLowStock
-                            ? "text-destructive"
-                            : "text-muted-foreground"
+                              ? "text-destructive"
+                              : "text-muted-foreground",
                         )}
                       >
                         {remainingStock === 0 ? "نفذ" : remainingStock}

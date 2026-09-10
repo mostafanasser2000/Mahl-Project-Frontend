@@ -1,13 +1,13 @@
 interface ReturnItem {
-  id?: string;
-  product_id?: string | null;
+  id?: number | string;
+  product_id?: number | string | null;
   product_name: string;
   quantity: number;
   price: number;
 }
 
 interface ReturnTransaction {
-  id?: string;
+  id?: number | string;
   created_at: string;
   total_refund: number;
   items: ReturnItem[];
@@ -17,12 +17,12 @@ interface InvoiceItem {
   quantity: number;
   price: number;
   cost?: number;
-  product_id?: string | null;
+  product_id?: number | string | null;
   product: { name: string; barcode?: string | null } | null;
 }
 
 interface Invoice {
-  id: string;
+  id: number | string;
   created_at: string;
   total_amount: number;
   is_credit: boolean;
@@ -35,7 +35,10 @@ interface Invoice {
 }
 
 function fmtNum(amount: number) {
-  return amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return amount.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
 }
 
 function fmtDateShort(dateStr: string) {
@@ -48,13 +51,12 @@ function fmtDateShort(dateStr: string) {
 
 export function printInvoice(invoice: Invoice) {
   const customerName = invoice.customer?.name || invoice.customer_name || "";
-  const rawId = invoice.id || "";
-  const invoiceNumberStr = rawId.startsWith("#") || rawId.startsWith("INV")
-    ? rawId
-    : `#${rawId.slice(0, 8).toUpperCase()}`;
+  const rawId = String(invoice.id || "");
+  const invoiceNumberStr =
+    rawId.startsWith("#") || rawId.startsWith("INV") ? rawId : `#${rawId}`;
 
   // Map returned quantities by product_id and product_name
-  const returnedByProductId = new Map<string, number>();
+  const returnedByProductId = new Map<number | string, number>();
   const returnedByProductName = new Map<string, number>();
 
   if (invoice.returns && invoice.returns.length > 0) {
@@ -64,13 +66,15 @@ export function printInvoice(invoice: Invoice) {
           if (rItem.product_id) {
             returnedByProductId.set(
               rItem.product_id,
-              (returnedByProductId.get(rItem.product_id) || 0) + (rItem.quantity || 0)
+              (returnedByProductId.get(rItem.product_id) || 0) +
+                (rItem.quantity || 0),
             );
           }
           if (rItem.product_name) {
             returnedByProductName.set(
               rItem.product_name,
-              (returnedByProductName.get(rItem.product_name) || 0) + (rItem.quantity || 0)
+              (returnedByProductName.get(rItem.product_name) || 0) +
+                (rItem.quantity || 0),
             );
           }
         }
@@ -113,7 +117,7 @@ export function printInvoice(invoice: Invoice) {
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <title>فاتورة_${invoice.id.slice(0, 8)}</title>
+  <title>فاتورة_${invoice.id}</title>
   <style>
     @page {
       size: auto;
@@ -314,13 +318,17 @@ export function printInvoice(invoice: Invoice) {
           <span class="meta-val">${fmtDateShort(invoice.created_at)}</span>
         </td>
       </tr>
-      ${customerName ? `
+      ${
+        customerName
+          ? `
       <tr>
         <td colspan="2">
           <span class="meta-label">العميل:</span>
           <span class="meta-val">${customerName}</span>
         </td>
-      </tr>` : ""}
+      </tr>`
+          : ""
+      }
     </table>
 
     <table class="items-table">

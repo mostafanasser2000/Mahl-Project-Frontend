@@ -69,14 +69,16 @@ export function ProductDetailDialog({
 
           {/* Details Grid */}
           <div className="grid gap-3">
-            {/* Barcode */}
-            {product.barcode && (
-              <div className="flex items-center justify-between rounded-lg bg-muted/50 p-3">
-                <div className="flex items-center gap-2 text-muted-foreground">
+            {/* Barcode / Product Code */}
+            {(product.barcode || product.sku) && (
+              <div className="flex items-center justify-between rounded-lg bg-primary/5 border border-primary/20 p-3">
+                <div className="flex items-center gap-2 text-primary font-medium">
                   <Barcode className="h-4 w-4" />
-                  <span>{AR.inventory.barcode}</span>
+                  <span>الباركود / رمز المنتج</span>
                 </div>
-                <span className="font-mono">{product.barcode}</span>
+                <span className="font-mono font-bold text-primary">
+                  {product.barcode || product.sku}
+                </span>
               </div>
             )}
 
@@ -87,7 +89,9 @@ export function ProductDetailDialog({
                   <DollarSign className="h-4 w-4" />
                   <span>{AR.inventory.buyPrice}</span>
                 </div>
-                <span className="font-bold">{formatCurrency(product.buy_price)}</span>
+                <span className="font-bold">
+                  {formatCurrency(product.buy_price)}
+                </span>
               </div>
             )}
 
@@ -138,15 +142,15 @@ export function ProductDetailDialog({
                   product.stock === 0
                     ? "destructive"
                     : product.stock <= 5
-                    ? "secondary"
-                    : "default"
+                      ? "secondary"
+                      : "default"
                 }
                 className={
                   product.stock > 5
                     ? "bg-success/10 text-success border-success/20"
                     : product.stock > 0
-                    ? "bg-warning/10 text-warning border-warning/20"
-                    : ""
+                      ? "bg-warning/10 text-warning border-warning/20"
+                      : ""
                 }
               >
                 {product.stock === 0
@@ -164,7 +168,11 @@ export function ProductDetailDialog({
 
           {/* Actions */}
           <div className="flex gap-2">
-            <Button variant="outline" className="flex-1" onClick={() => onOpenChange(false)}>
+            <Button
+              variant="outline"
+              className="flex-1"
+              onClick={() => onOpenChange(false)}
+            >
               {AR.common.close}
             </Button>
             <Button className="flex-1" onClick={onEdit}>

@@ -31,8 +31,17 @@ import {
 } from "@/components/ui/pagination";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AR, formatCurrency, formatDate, formatTime } from "@/lib/constants";
-import { Eye, FileText, Calendar, CheckCircle2, AlertCircle } from "lucide-react";
-import { InvoiceDetailDialog } from "@/components/invoices/InvoiceDetailDialog";
+import {
+  Eye,
+  FileText,
+  Calendar,
+  CheckCircle2,
+  AlertCircle,
+} from "lucide-react";
+import {
+  InvoiceDetailDialog,
+  Invoice,
+} from "@/components/invoices/InvoiceDetailDialog";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useConfirmDelayedPayment } from "@/hooks/useInvoices";
 
@@ -40,37 +49,43 @@ const ITEMS_PER_PAGE = 10;
 
 type PeriodType = "today" | "week" | "month" | "year";
 
-interface Invoice {
-  id: string;
-  created_at: string;
-  total_amount: number;
-  is_credit: boolean;
-  customer: { name: string } | null;
-  customer_name: string | null;
-  down_payment?: number;
-  payment_status?: string;
-  returns?: any[];
-  invoice_items: {
-    quantity: number;
-    price: number;
-    cost: number;
-    product: { name: string } | null;
-  }[];
-}
-
 function getDateRange(period: PeriodType): { start: Date; end: Date } {
   const now = new Date();
-  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+  const end = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+    23,
+    59,
+    59,
+    999,
+  );
   let start: Date;
 
   switch (period) {
     case "today":
-      start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+      start = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate(),
+        0,
+        0,
+        0,
+        0,
+      );
       break;
     case "week":
       const dayOfWeek = now.getDay();
       const diffToSaturday = dayOfWeek === 6 ? 0 : dayOfWeek + 1;
-      start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - diffToSaturday, 0, 0, 0, 0);
+      start = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate() - diffToSaturday,
+        0,
+        0,
+        0,
+        0,
+      );
       break;
     case "month":
       start = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
@@ -79,7 +94,15 @@ function getDateRange(period: PeriodType): { start: Date; end: Date } {
       start = new Date(now.getFullYear(), 0, 1, 0, 0, 0, 0);
       break;
     default:
-      start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+      start = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate(),
+        0,
+        0,
+        0,
+        0,
+      );
   }
 
   return { start, end };
@@ -100,7 +123,7 @@ export default function Invoices() {
     queryKey: ["invoices-history", period],
     queryFn: async () => {
       const response = await api.get<Invoice[]>(
-        `/invoices?start=${start.toISOString()}&end=${end.toISOString()}`
+        `/invoices?start=${start.toISOString()}&end=${end.toISOString()}`,
       );
       return response;
     },
@@ -111,8 +134,12 @@ export default function Invoices() {
     queryKey: ["invoices-delayed-unpaid"],
     queryFn: async () => {
       // Fetch all invoices, we will filter for pending cash
-      const response = await api.get<Invoice[]>("/invoices?start=2000-01-01T00:00:00.000Z");
-      return response.filter(inv => !inv.is_credit && inv.payment_status === "pending");
+      const response = await api.get<Invoice[]>(
+        "/invoices?start=2000-01-01T00:00:00.000Z",
+      );
+      return response.filter(
+        (inv) => !inv.is_credit && inv.payment_status === "pending",
+      );
     },
   });
 
@@ -120,17 +147,26 @@ export default function Invoices() {
   const filteredInvoices = useMemo(() => {
     return invoices.filter((invoice) => {
       // Search filter
-      const customerName = invoice.customer?.name || invoice.customer_name || "";
-      const invoiceId = invoice.id.slice(0, 8);
+      const customerName =
+        invoice.customer?.name || invoice.customer_name || "";
+      const invoiceId = String(invoice.id);
+      const searchClean = search.startsWith("#")
+        ? search.slice(1).trim()
+        : search;
       const matchesSearch =
         customerName.toLowerCase().includes(search.toLowerCase()) ||
-        invoiceId.toLowerCase().includes(search.toLowerCase());
+        invoiceId.includes(search.toLowerCase()) ||
+        invoiceId.includes(searchClean.toLowerCase());
 
       // Payment type filter
       const matchesPayment =
         paymentFilter === "all" ||
-        (paymentFilter === "cash" && !invoice.is_credit && invoice.payment_status === "paid") ||
-        (paymentFilter === "delayed" && !invoice.is_credit && invoice.payment_status === "pending") ||
+        (paymentFilter === "cash" &&
+          !invoice.is_credit &&
+          invoice.payment_status === "paid") ||
+        (paymentFilter === "delayed" &&
+          !invoice.is_credit &&
+          invoice.payment_status === "pending") ||
         (paymentFilter === "credit" && invoice.is_credit);
 
       return matchesSearch && matchesPayment;
@@ -141,7 +177,7 @@ export default function Invoices() {
   const totalPages = Math.ceil(filteredInvoices.length / ITEMS_PER_PAGE);
   const paginatedInvoices = filteredInvoices.slice(
     (currentPage - 1) * ITEMS_PER_PAGE,
-    currentPage * ITEMS_PER_PAGE
+    currentPage * ITEMS_PER_PAGE,
   );
 
   // Stats calculation
@@ -149,28 +185,34 @@ export default function Invoices() {
     const cashTotal = filteredInvoices
       .filter((i) => !i.is_credit && i.payment_status === "paid")
       .reduce((sum, i) => {
-        const returnsSum = i.returns?.reduce((s, r) => s + r.total_refund, 0) || 0;
+        const returnsSum =
+          i.returns?.reduce((s, r) => s + r.total_refund, 0) || 0;
         return sum + Math.max(0, i.total_amount - returnsSum);
       }, 0);
     const creditTotal = filteredInvoices
       .filter((i) => i.is_credit)
       .reduce((sum, i) => {
-        const returnsSum = i.returns?.reduce((s, r) => s + r.total_refund, 0) || 0;
+        const returnsSum =
+          i.returns?.reduce((s, r) => s + r.total_refund, 0) || 0;
         return sum + Math.max(0, i.total_amount - returnsSum);
       }, 0);
     const delayedCashTotal = filteredInvoices
       .filter((i) => !i.is_credit && i.payment_status === "pending")
       .reduce((sum, i) => {
-        const returnsSum = i.returns?.reduce((s, r) => s + r.total_refund, 0) || 0;
+        const returnsSum =
+          i.returns?.reduce((s, r) => s + r.total_refund, 0) || 0;
         return sum + Math.max(0, i.total_amount - returnsSum);
       }, 0);
 
     const totalProfit = filteredInvoices.reduce((sum, inv) => {
       const invoiceProfit = inv.invoice_items.reduce((p, item) => {
-        const returnedQty = inv.returns?.reduce((s, r) => {
-          const match = r.items.find(ri => ri.product_id === item.product_id);
-          return s + (match ? match.quantity : 0);
-        }, 0) || 0;
+        const returnedQty =
+          inv.returns?.reduce((s, r) => {
+            const match = r.items.find(
+              (ri) => ri.product_id === item.product_id,
+            );
+            return s + (match ? match.quantity : 0);
+          }, 0) || 0;
         const activeQty = Math.max(0, item.quantity - returnedQty);
         return p + (item.price - item.cost) * activeQty;
       }, 0);
@@ -243,7 +285,7 @@ export default function Invoices() {
         </Card>
       </div>
 
-      <Tabs defaultValue="history" className="space-y-6">
+      <Tabs defaultValue="history" className="space-y-6" dir="rtl">
         <TabsList className="justify-start w-full border-b pb-0 bg-transparent rounded-none h-auto">
           <TabsTrigger
             value="history"
@@ -257,7 +299,10 @@ export default function Invoices() {
           >
             <span>الكاش المؤجل المستحق</span>
             {allUnpaidDelayed.length > 0 && (
-              <Badge variant="destructive" className="h-5 min-w-5 px-1.5 flex items-center justify-center rounded-full text-[10px] font-bold">
+              <Badge
+                variant="destructive"
+                className="h-5 min-w-5 px-1.5 flex items-center justify-center rounded-full text-[10px] font-bold"
+              >
                 {allUnpaidDelayed.length}
               </Badge>
             )}
@@ -339,8 +384,15 @@ export default function Invoices() {
                   {/* Mobile Card Layout */}
                   <div className="grid gap-4 sm:hidden">
                     {paginatedInvoices.map((invoice) => {
-                      const returnsSum = invoice.returns?.reduce((s, r) => s + r.total_refund, 0) || 0;
-                      const netTotal = Math.max(0, invoice.total_amount - returnsSum);
+                      const returnsSum =
+                        invoice.returns?.reduce(
+                          (s, r) => s + r.total_refund,
+                          0,
+                        ) || 0;
+                      const netTotal = Math.max(
+                        0,
+                        invoice.total_amount - returnsSum,
+                      );
 
                       return (
                         <Card
@@ -351,28 +403,50 @@ export default function Invoices() {
                           <CardContent className="p-4 space-y-3">
                             <div className="flex items-center justify-between">
                               <span className="font-mono text-sm font-bold text-muted-foreground">
-                                #{invoice.id.slice(0, 8)}
+                                #{invoice.id}
                               </span>
                               <Badge
-                                variant={invoice.is_credit ? "destructive" : invoice.payment_status === "pending" ? "outline" : "default"}
-                                className={invoice.payment_status === "pending" ? "border-yellow-500 text-yellow-600" : ""}
+                                variant={
+                                  invoice.is_credit
+                                    ? "destructive"
+                                    : invoice.payment_status === "pending"
+                                      ? "outline"
+                                      : "default"
+                                }
+                                className={
+                                  invoice.payment_status === "pending"
+                                    ? "border-yellow-500 text-yellow-600"
+                                    : ""
+                                }
                               >
-                                {invoice.is_credit ? "آجل" : invoice.payment_status === "pending" ? "كاش مؤجل" : "نقدي"}
+                                {invoice.is_credit
+                                  ? "آجل"
+                                  : invoice.payment_status === "pending"
+                                    ? "كاش مؤجل"
+                                    : "نقدي"}
                               </Badge>
                             </div>
 
                             <div className="flex justify-between items-center my-1">
                               <div className="space-y-0.5 text-right">
-                                <span className="text-xs text-muted-foreground block">العميل</span>
+                                <span className="text-xs text-muted-foreground block">
+                                  العميل
+                                </span>
                                 <span className="font-semibold text-sm">
-                                  {invoice.customer?.name || invoice.customer_name || "عميل نقدي"}
+                                  {invoice.customer?.name ||
+                                    invoice.customer_name ||
+                                    "عميل نقدي"}
                                 </span>
                               </div>
                               <div className="text-left space-y-0.5">
-                                <span className="text-xs text-muted-foreground block">المبلغ</span>
+                                <span className="text-xs text-muted-foreground block">
+                                  المبلغ
+                                </span>
                                 <span className="font-bold text-sm">
                                   {netTotal !== invoice.total_amount ? (
-                                    <span className="text-primary">{formatCurrency(netTotal)}</span>
+                                    <span className="text-primary">
+                                      {formatCurrency(netTotal)}
+                                    </span>
                                   ) : (
                                     formatCurrency(invoice.total_amount)
                                   )}
@@ -382,7 +456,8 @@ export default function Invoices() {
 
                             <div className="flex items-center justify-between border-t pt-2 mt-2 text-xs text-muted-foreground">
                               <div>
-                                {formatDate(invoice.created_at)} | {formatTime(invoice.created_at)}
+                                {formatDate(invoice.created_at)} |{" "}
+                                {formatTime(invoice.created_at)}
                               </div>
                               <div className="flex items-center gap-2">
                                 {invoice.payment_status === "pending" ? (
@@ -390,7 +465,9 @@ export default function Invoices() {
                                     <AlertCircle className="h-3 w-3" /> غير محصل
                                   </span>
                                 ) : (
-                                  <span className="text-green-600 font-bold">مكتمل</span>
+                                  <span className="text-green-600 font-bold">
+                                    مكتمل
+                                  </span>
                                 )}
                                 <Button
                                   variant="ghost"
@@ -412,41 +489,73 @@ export default function Invoices() {
                   </div>
 
                   {/* Desktop Table Layout */}
-                  <div className="hidden sm:block overflow-x-auto">
+                  <div
+                    className="hidden sm:block overflow-x-auto rounded-lg border"
+                    dir="rtl"
+                  >
                     <Table>
                       <TableHeader>
                         <TableRow>
-                          <TableHead className="text-right">رقم الفاتورة</TableHead>
-                          <TableHead className="text-right">التاريخ</TableHead>
-                          <TableHead className="text-right">الوقت</TableHead>
-                          <TableHead className="text-right">العميل</TableHead>
-                          <TableHead className="text-right">نوع الدفع</TableHead>
-                          <TableHead className="text-right">المبلغ</TableHead>
-                          <TableHead className="text-right">الحالة</TableHead>
-                          <TableHead className="text-center">عرض</TableHead>
+                          <TableHead className="w-24">رقم الفاتورة</TableHead>
+                          <TableHead>التاريخ</TableHead>
+                          <TableHead>الوقت</TableHead>
+                          <TableHead>العميل</TableHead>
+                          <TableHead>نوع الدفع</TableHead>
+                          <TableHead>المبلغ</TableHead>
+                          <TableHead>الحالة</TableHead>
+                          <TableHead className="text-center w-16">
+                            عرض
+                          </TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {paginatedInvoices.map((invoice) => {
-                          const returnsSum = invoice.returns?.reduce((s, r) => s + r.total_refund, 0) || 0;
-                          const netTotal = Math.max(0, invoice.total_amount - returnsSum);
+                          const returnsSum =
+                            invoice.returns?.reduce(
+                              (s, r) => s + r.total_refund,
+                              0,
+                            ) || 0;
+                          const netTotal = Math.max(
+                            0,
+                            invoice.total_amount - returnsSum,
+                          );
 
                           return (
                             <TableRow key={invoice.id}>
                               <TableCell className="font-mono">
-                                #{invoice.id.slice(0, 8)}
+                                #{invoice.id}
                               </TableCell>
-                              <TableCell>{formatDate(invoice.created_at)}</TableCell>
-                              <TableCell>{formatTime(invoice.created_at)}</TableCell>
                               <TableCell>
-                                {invoice.customer?.name || invoice.customer_name || "عميل نقدي"}
+                                {formatDate(invoice.created_at)}
+                              </TableCell>
+                              <TableCell>
+                                {formatTime(invoice.created_at)}
+                              </TableCell>
+                              <TableCell>
+                                {invoice.customer?.name ||
+                                  invoice.customer_name ||
+                                  "عميل نقدي"}
                               </TableCell>
                               <TableCell>
                                 <Badge
-                                  variant={invoice.is_credit ? "destructive" : invoice.payment_status === "pending" ? "outline" : "default"}
-                                  className={invoice.payment_status === "pending" ? "border-yellow-500 text-yellow-600" : ""}
+                                  variant={
+                                    invoice.is_credit
+                                      ? "destructive"
+                                      : invoice.payment_status === "pending"
+                                        ? "outline"
+                                        : "default"
+                                  }
+                                  className={
+                                    invoice.payment_status === "pending"
+                                      ? "border-yellow-500 text-yellow-600"
+                                      : ""
+                                  }
                                 >
-                                  {invoice.is_credit ? "آجل" : invoice.payment_status === "pending" ? "كاش مؤجل" : "نقدي"}
+                                  {invoice.is_credit
+                                    ? "آجل"
+                                    : invoice.payment_status === "pending"
+                                      ? "كاش مؤجل"
+                                      : "نقدي"}
                                 </Badge>
                               </TableCell>
                               <TableCell className="font-semibold">
@@ -466,10 +575,13 @@ export default function Invoices() {
                               <TableCell>
                                 {invoice.payment_status === "pending" ? (
                                   <span className="text-xs text-yellow-600 font-bold flex items-center gap-1">
-                                    <AlertCircle className="h-3.5 w-3.5" /> غير محصل
+                                    <AlertCircle className="h-3.5 w-3.5" /> غير
+                                    محصل
                                   </span>
                                 ) : (
-                                  <span className="text-xs text-green-600 font-bold">مكتمل</span>
+                                  <span className="text-xs text-green-600 font-bold">
+                                    مكتمل
+                                  </span>
                                 )}
                               </TableCell>
                               <TableCell className="text-center">
@@ -495,7 +607,9 @@ export default function Invoices() {
                         <PaginationContent>
                           <PaginationItem>
                             <PaginationPrevious
-                              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                              onClick={() =>
+                                setCurrentPage((p) => Math.max(1, p - 1))
+                              }
                               className={
                                 currentPage === 1
                                   ? "pointer-events-none opacity-50"
@@ -503,23 +617,26 @@ export default function Invoices() {
                               }
                             />
                           </PaginationItem>
-                          {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-                            (page) => (
-                              <PaginationItem key={page}>
-                                <PaginationLink
-                                  onClick={() => setCurrentPage(page)}
-                                  isActive={currentPage === page}
-                                  className="cursor-pointer"
-                                >
-                                  {page}
-                                </PaginationLink>
-                              </PaginationItem>
-                            )
-                          )}
+                          {Array.from(
+                            { length: totalPages },
+                            (_, i) => i + 1,
+                          ).map((page) => (
+                            <PaginationItem key={page}>
+                              <PaginationLink
+                                onClick={() => setCurrentPage(page)}
+                                isActive={currentPage === page}
+                                className="cursor-pointer"
+                              >
+                                {page}
+                              </PaginationLink>
+                            </PaginationItem>
+                          ))}
                           <PaginationItem>
                             <PaginationNext
                               onClick={() =>
-                                setCurrentPage((p) => Math.min(totalPages, p + 1))
+                                setCurrentPage((p) =>
+                                  Math.min(totalPages, p + 1),
+                                )
                               }
                               className={
                                 currentPage === totalPages
@@ -546,7 +663,9 @@ export default function Invoices() {
                 <div className="flex h-32 items-center justify-center">
                   <div className="text-center">
                     <CheckCircle2 className="mx-auto h-12 w-12 text-green-500/50" />
-                    <p className="mt-2 text-muted-foreground">لا توجد فواتير كاش مؤجل مستحقة التحصيل حالياً</p>
+                    <p className="mt-2 text-muted-foreground">
+                      لا توجد فواتير كاش مؤجل مستحقة التحصيل حالياً
+                    </p>
                   </div>
                 </div>
               ) : (
@@ -554,8 +673,15 @@ export default function Invoices() {
                   {/* Mobile Card Layout */}
                   <div className="grid gap-4 sm:hidden">
                     {allUnpaidDelayed.map((invoice) => {
-                      const returnsSum = invoice.returns?.reduce((s, r) => s + r.total_refund, 0) || 0;
-                      const netTotal = Math.max(0, invoice.total_amount - returnsSum);
+                      const returnsSum =
+                        invoice.returns?.reduce(
+                          (s, r) => s + r.total_refund,
+                          0,
+                        ) || 0;
+                      const netTotal = Math.max(
+                        0,
+                        invoice.total_amount - returnsSum,
+                      );
 
                       return (
                         <Card
@@ -566,22 +692,31 @@ export default function Invoices() {
                           <CardContent className="p-4 space-y-3">
                             <div className="flex items-center justify-between">
                               <span className="font-mono text-sm font-bold text-muted-foreground">
-                                #{invoice.id.slice(0, 8)}
+                                #{invoice.id}
                               </span>
-                              <Badge variant="outline" className="border-yellow-500 text-yellow-600">
+                              <Badge
+                                variant="outline"
+                                className="border-yellow-500 text-yellow-600"
+                              >
                                 كاش مؤجل
                               </Badge>
                             </div>
 
                             <div className="flex justify-between items-center">
                               <div className="space-y-0.5 text-right">
-                                <span className="text-xs text-muted-foreground block">العميل</span>
+                                <span className="text-xs text-muted-foreground block">
+                                  العميل
+                                </span>
                                 <span className="font-semibold text-sm">
-                                  {invoice.customer?.name || invoice.customer_name || "عميل نقدي"}
+                                  {invoice.customer?.name ||
+                                    invoice.customer_name ||
+                                    "عميل نقدي"}
                                 </span>
                               </div>
                               <div className="text-left space-y-0.5">
-                                <span className="text-xs text-muted-foreground block">المبلغ المستحق</span>
+                                <span className="text-xs text-muted-foreground block">
+                                  المبلغ المستحق
+                                </span>
                                 <span className="font-bold text-yellow-600 text-sm">
                                   {formatCurrency(netTotal)}
                                 </span>
@@ -590,9 +725,13 @@ export default function Invoices() {
 
                             <div className="flex items-center justify-between border-t pt-2 mt-2 text-xs text-muted-foreground">
                               <div>
-                                {formatDate(invoice.created_at)} | {formatTime(invoice.created_at)}
+                                {formatDate(invoice.created_at)} |{" "}
+                                {formatTime(invoice.created_at)}
                               </div>
-                              <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                              <div
+                                className="flex items-center gap-1"
+                                onClick={(e) => e.stopPropagation()}
+                              >
                                 <Button
                                   variant="ghost"
                                   size="icon"
@@ -605,7 +744,9 @@ export default function Invoices() {
                                   variant="outline"
                                   size="sm"
                                   className="text-green-600 border-green-200 hover:bg-green-50 dark:hover:bg-green-950/20 font-bold h-8"
-                                  onClick={() => confirmPayment.mutate(invoice.id)}
+                                  onClick={() =>
+                                    confirmPayment.mutate(invoice.id)
+                                  }
                                   disabled={confirmPayment.isPending}
                                 >
                                   تأكيد التحصيل
@@ -619,27 +760,48 @@ export default function Invoices() {
                   </div>
 
                   {/* Desktop Table Layout */}
-                  <div className="hidden sm:block overflow-x-auto">
+                  <div
+                    className="hidden sm:block overflow-x-auto rounded-lg border"
+                    dir="rtl"
+                  >
                     <Table>
                       <TableHeader>
                         <TableRow>
-                          <TableHead className="text-right">رقم الفاتورة</TableHead>
-                          <TableHead className="text-right">التاريخ والوقت</TableHead>
-                          <TableHead className="text-right">اسم المشتري</TableHead>
-                          <TableHead className="text-right">المبلغ المستحق</TableHead>
-                          <TableHead className="text-center">الإجراءات</TableHead>
+                          <TableHead className="w-24">رقم الفاتورة</TableHead>
+                          <TableHead>التاريخ والوقت</TableHead>
+                          <TableHead>اسم المشتري</TableHead>
+                          <TableHead>المبلغ المستحق</TableHead>
+                          <TableHead className="text-center w-36">
+                            الإجراءات
+                          </TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {allUnpaidDelayed.map((invoice) => {
-                          const returnsSum = invoice.returns?.reduce((s, r) => s + r.total_refund, 0) || 0;
-                          const netTotal = Math.max(0, invoice.total_amount - returnsSum);
+                          const returnsSum =
+                            invoice.returns?.reduce(
+                              (s, r) => s + r.total_refund,
+                              0,
+                            ) || 0;
+                          const netTotal = Math.max(
+                            0,
+                            invoice.total_amount - returnsSum,
+                          );
 
                           return (
                             <TableRow key={invoice.id}>
-                              <TableCell className="font-mono">#{invoice.id.slice(0, 8)}</TableCell>
-                              <TableCell>{formatDate(invoice.created_at)} - {formatTime(invoice.created_at)}</TableCell>
-                              <TableCell>{invoice.customer?.name || invoice.customer_name || "عميل نقدي"}</TableCell>
+                              <TableCell className="font-mono">
+                                #{invoice.id}
+                              </TableCell>
+                              <TableCell>
+                                {formatDate(invoice.created_at)} -{" "}
+                                {formatTime(invoice.created_at)}
+                              </TableCell>
+                              <TableCell>
+                                {invoice.customer?.name ||
+                                  invoice.customer_name ||
+                                  "عميل نقدي"}
+                              </TableCell>
                               <TableCell className="font-bold text-yellow-600">
                                 {netTotal !== invoice.total_amount ? (
                                   <div className="space-y-0.5 text-right">
@@ -666,7 +828,9 @@ export default function Invoices() {
                                   variant="outline"
                                   size="sm"
                                   className="text-green-600 border-green-200 hover:bg-green-50 dark:hover:bg-green-950/20 font-bold"
-                                  onClick={() => confirmPayment.mutate(invoice.id)}
+                                  onClick={() =>
+                                    confirmPayment.mutate(invoice.id)
+                                  }
                                   disabled={confirmPayment.isPending}
                                 >
                                   <CheckCircle2 className="h-4 w-4 ml-1.5 inline-block text-green-600" />

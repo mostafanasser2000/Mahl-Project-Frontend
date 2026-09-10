@@ -31,7 +31,7 @@ export function CustomerCombobox({
   const [search, setSearch] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
 
-  const selectedCustomer = customers.find((c) => c.id === value);
+  const selectedCustomer = customers.find((c) => String(c.id) === value);
   const isCredit = value !== "cash" && value !== "";
   const isFreeTextCredit = value === "credit-manual";
 
@@ -45,13 +45,20 @@ export function CustomerCombobox({
   }, [dialogOpen]);
 
   const filteredCustomers = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = search.toLowerCase().trim();
     if (!q) return customers;
-    return customers.filter((c) => c.name.toLowerCase().includes(q));
+    const qClean = q.startsWith("#") ? q.slice(1).trim() : q;
+    return customers.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        (c.phone && c.phone.includes(q)) ||
+        String(c.id).includes(q) ||
+        (qClean ? String(c.id).includes(qClean) : false),
+    );
   }, [customers, search]);
 
-  function selectCustomer(id: string) {
-    onValueChange(id);
+  function selectCustomer(id: number | string) {
+    onValueChange(String(id));
     onCustomerNameChange("");
     setDialogOpen(false);
   }
@@ -161,7 +168,7 @@ export function CustomerCombobox({
               <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 ref={searchRef}
-                placeholder="ابحث باسم العميل..."
+                placeholder="ابحث باسم العميل أو رقم العميل أو الهاتف..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="pr-9 h-9"
@@ -187,7 +194,7 @@ export function CustomerCombobox({
                   onClick={selectCash}
                   className={cn(
                     "w-full flex items-center gap-3 px-4 py-3 text-sm transition-colors text-right hover:bg-muted/60",
-                    (value === "cash" || value === "") && "bg-muted"
+                    (value === "cash" || value === "") && "bg-muted",
                   )}
                 >
                   <div className="flex h-8 w-8 items-center justify-center rounded-full bg-green-100 shrink-0">
@@ -207,7 +214,7 @@ export function CustomerCombobox({
                   onClick={selectFreeText}
                   className={cn(
                     "w-full flex items-center gap-3 px-4 py-3 text-sm transition-colors text-right hover:bg-muted/60",
-                    isFreeTextCredit && "bg-muted"
+                    isFreeTextCredit && "bg-muted",
                   )}
                 >
                   <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 shrink-0">
@@ -242,16 +249,26 @@ export function CustomerCombobox({
                     onClick={() => selectCustomer(customer.id)}
                     className={cn(
                       "w-full flex items-center gap-3 px-4 py-3 text-sm transition-colors text-right hover:bg-muted/60",
-                      value === customer.id && "bg-muted"
+                      value === String(customer.id) && "bg-muted",
                     )}
                   >
                     <div className="flex h-8 w-8 items-center justify-center rounded-full bg-orange-100 shrink-0">
                       <User className="h-4 w-4 text-orange-600" />
                     </div>
                     <div className="flex-1 text-right min-w-0">
-                      <p className="font-medium truncate">{customer.name}</p>
+                      <div className="flex items-center gap-2">
+                        <p className="font-medium truncate">{customer.name}</p>
+                        <span className="font-mono text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded shrink-0">
+                          {customer.id}
+                        </span>
+                      </div>
+                      {customer.phone && (
+                        <p className="text-xs text-muted-foreground truncate">
+                          {customer.phone}
+                        </p>
+                      )}
                     </div>
-                    {value === customer.id && (
+                    {value === String(customer.id) && (
                       <Check className="h-4 w-4 text-primary shrink-0" />
                     )}
                   </button>

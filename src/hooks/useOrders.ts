@@ -4,14 +4,14 @@ import { toast } from "sonner";
 import { useAuth } from "./useAuth";
 
 export interface Order {
-  id: string;
+  id: number;
   customer_name: string;
   request: string;
   status: string;
   notes: string | null;
   created_at: string;
   updated_at: string;
-  user_id: string;
+  user_id: number;
 }
 
 export function useOrders() {
@@ -26,7 +26,11 @@ export function useCreateOrder() {
   const { user } = useAuth();
 
   return useMutation({
-    mutationFn: (data: { customer_name: string; request: string; notes?: string }) => {
+    mutationFn: (data: {
+      customer_name: string;
+      request: string;
+      notes?: string;
+    }) => {
       if (!user) throw new Error("User not authenticated");
       return api.post<Order>("/orders", data);
     },
@@ -49,8 +53,13 @@ export function useUpdateOrder() {
       id,
       data,
     }: {
-      id: string;
-      data: { customer_name?: string; request?: string; status?: string; notes?: string };
+      id: number | string;
+      data: {
+        customer_name?: string;
+        request?: string;
+        status?: string;
+        notes?: string;
+      };
     }) => api.put<Order>(`/orders/${id}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["orders"] });
@@ -67,7 +76,8 @@ export function useDeleteOrder() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (id: string) => api.delete<{ success: boolean }>(`/orders/${id}`),
+    mutationFn: (id: number | string) =>
+      api.delete<{ success: boolean }>(`/orders/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["orders"] });
       toast.success("تم حذف الطلب بنجاح");

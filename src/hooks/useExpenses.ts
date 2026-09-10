@@ -3,27 +3,27 @@ import { api } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 
 export interface Expense {
-  id: string;
+  id: number;
   title: string;
   description?: string;
   amount: number;
   date: string;
   type: "purchase" | "other";
-  user_id: string;
+  user_id: number;
   created_at: string;
   purchase_invoice?: PurchaseInvoice;
 }
 
 export interface PurchaseInvoice {
-  id: string;
+  id: number;
   supplier_name?: string | null;
   items: PurchaseInvoiceItem[];
 }
 
 export interface PurchaseInvoiceItem {
-  id: string;
-  purchase_invoice_id: string;
-  product_id?: string;
+  id: number;
+  purchase_invoice_id: number;
+  product_id?: number | null;
   product_name: string;
   quantity: number;
   unit_price: number;
@@ -42,7 +42,7 @@ export interface CreatePurchaseInput {
   description?: string;
   supplier_name?: string;
   items: {
-    product_id?: string;
+    product_id?: number | string;
     product_name: string;
     quantity: number;
     unit_price: number;
@@ -51,12 +51,16 @@ export interface CreatePurchaseInput {
 
 function buildDateQuery(dateRange?: { from: Date; to: Date }) {
   if (!dateRange) return "";
-  return `?start=${dateRange.from.toISOString()}&end=${dateRange.to.toISOString()}`;
+  const params = new URLSearchParams();
+  if (dateRange.from) params.set("from", dateRange.from.toISOString());
+  if (dateRange.to) params.set("to", dateRange.to.toISOString());
+  const str = params.toString();
+  return str ? `?${str}` : "";
 }
 
 export function useExpenses(dateRange?: { from: Date; to: Date }) {
-  return useQuery({
-    queryKey: ["expenses", dateRange?.from, dateRange?.to],
+  return useQuery<Expense[]>({
+    queryKey: ["expenses", dateRange?.from?.toISOString(), dateRange?.to?.toISOString()],
     queryFn: () => api.get<Expense[]>(`/expenses${buildDateQuery(dateRange)}`),
   });
 }
@@ -66,14 +70,7 @@ export function useCreateExpense() {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: (input: CreateExpenseInput) =>
-      api.post<Expense>("/expenses", {
-        title: input.title,
-        description: input.description,
-        amount: input.amount,
-        date: input.date || new Date().toISOString(),
-        type: input.type,
-      }),
+    mutationFn: (data: CreateExpenseInput) => api.post<Expense>("/expenses", data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["expenses"] });
       queryClient.invalidateQueries({ queryKey: ["report-stats"] });
@@ -94,21 +91,12 @@ export function useCreatePurchase() {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: (input: CreatePurchaseInput) =>
-      api.post<Expense>("/expenses/purchase", {
-        title: input.title,
-        description: input.description,
-        supplier_name: input.supplier_name,
-        items: input.items,
-      }),
+    mutationFn: (data: CreatePurchaseInput) => api.post<Expense>("/expenses/purchase", data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["expenses"] });
       queryClient.invalidateQueries({ queryKey: ["products"] });
       queryClient.invalidateQueries({ queryKey: ["report-stats"] });
-      toast({
-        title: "تم إضافة فاتورة الشراء بنجاح",
-        description: "تم تحديث المخزون تلقائياً",
-      });
+      toast({ title: "تم إضافة فاتورة الشراء وتحديث المخزون بنجاح" });
     },
     onError: (error: Error) => {
       toast({
@@ -125,7 +113,7 @@ export function useDeleteExpense() {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: (id: string) => api.delete<{ success: boolean }>(`/expenses/${id}`),
+    mutationFn: (id: number | string) => api.delete<{ success: boolean }>(`/expenses/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["expenses"] });
       queryClient.invalidateQueries({ queryKey: ["report-stats"] });
@@ -142,7 +130,7 @@ export function useDeleteExpense() {
 }
 
 export interface UpdateExpenseInput {
-  id: string;
+  id: number | string;
   data: Partial<CreateExpenseInput>;
 }
 

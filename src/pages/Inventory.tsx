@@ -1,5 +1,16 @@
 import { useState, useMemo, useRef, useEffect } from "react";
-import { Plus, Package, Edit, Trash2, Eye, Tag, Search, X, Check, SlidersHorizontal } from "lucide-react";
+import {
+  Plus,
+  Package,
+  Edit,
+  Trash2,
+  Eye,
+  Tag,
+  Search,
+  X,
+  Check,
+  SlidersHorizontal,
+} from "lucide-react";
 import { AR, formatCurrency } from "@/lib/constants";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SearchInput } from "@/components/shared/SearchInput";
@@ -73,12 +84,16 @@ type StockFilter = "all" | "low_stock" | "best_sellers" | "least_sellers";
 
 // ── CategoryFilterDialog ─────────────────────────────────────────────────────
 interface CategoryFilterDialogProps {
-  categories: { id: string; name: string }[];
-  value: string;
-  onChange: (value: string) => void;
+  categories: { id: number | string; name: string }[];
+  value: number | string;
+  onChange: (value: number | string) => void;
 }
 
-function CategoryFilterDialog({ categories, value, onChange }: CategoryFilterDialogProps) {
+function CategoryFilterDialog({
+  categories,
+  value,
+  onChange,
+}: CategoryFilterDialogProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
@@ -90,13 +105,17 @@ function CategoryFilterDialog({ categories, value, onChange }: CategoryFilterDia
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return q ? categories.filter(c => c.name.toLowerCase().includes(q)) : categories;
+    return q
+      ? categories.filter((c) => c.name.toLowerCase().includes(q))
+      : categories;
   }, [categories, search]);
 
-  const selectedName = categories.find(c => c.id === value)?.name;
-  const isFiltered = value !== "all";
+  const selectedName = categories.find(
+    (c) => String(c.id) === String(value),
+  )?.name;
+  const isFiltered = String(value) !== "all";
 
-  function select(id: string) {
+  function select(id: number | string) {
     onChange(id);
     setOpen(false);
   }
@@ -117,7 +136,10 @@ function CategoryFilterDialog({ categories, value, onChange }: CategoryFilterDia
         {isFiltered && (
           <span
             role="button"
-            onClick={(e) => { e.stopPropagation(); onChange("all"); }}
+            onClick={(e) => {
+              e.stopPropagation();
+              onChange("all");
+            }}
             className="ml-1 rounded-full hover:bg-primary-foreground/20 p-0.5"
           >
             <X className="h-3 w-3" />
@@ -170,7 +192,7 @@ function CategoryFilterDialog({ categories, value, onChange }: CategoryFilterDia
             )}
 
             {/* Pinned (first 5) — always visible */}
-            {pinned.map(cat => (
+            {pinned.map((cat) => (
               <button
                 key={cat.id}
                 onClick={() => select(cat.id)}
@@ -187,7 +209,7 @@ function CategoryFilterDialog({ categories, value, onChange }: CategoryFilterDia
             {overflow.length > 0 && (
               <ScrollArea className="max-h-48 border-t">
                 <div>
-                  {overflow.map(cat => (
+                  {overflow.map((cat) => (
                     <button
                       key={cat.id}
                       onClick={() => select(cat.id)}
@@ -196,7 +218,9 @@ function CategoryFilterDialog({ categories, value, onChange }: CategoryFilterDia
                       }`}
                     >
                       <span>{cat.name}</span>
-                      {value === cat.id && <Check className="h-4 w-4 text-primary" />}
+                      {value === cat.id && (
+                        <Check className="h-4 w-4 text-primary" />
+                      )}
                     </button>
                   ))}
                 </div>
@@ -217,7 +241,10 @@ function CategoryFilterDialog({ categories, value, onChange }: CategoryFilterDia
                 variant="ghost"
                 size="sm"
                 className="w-full text-muted-foreground"
-                onClick={() => { onChange("all"); setOpen(false); }}
+                onClick={() => {
+                  onChange("all");
+                  setOpen(false);
+                }}
               >
                 <X className="ml-1 h-3.5 w-3.5" />
                 إلغاء التصفية
@@ -232,7 +259,7 @@ function CategoryFilterDialog({ categories, value, onChange }: CategoryFilterDia
 
 export default function Inventory() {
   const [search, setSearch] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState<string>("all");
+  const [categoryFilter, setCategoryFilter] = useState<number | string>("all");
   const [stockFilter, setStockFilter] = useState<StockFilter>("all");
   const [currentPage, setCurrentPage] = useState(1);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -253,8 +280,8 @@ export default function Inventory() {
 
   // Create a map of product sales for quick lookup
   const productSalesMap = useMemo(() => {
-    const map = new Map<string, number>();
-    salesStats.forEach(stat => {
+    const map = new Map<number | string, number>();
+    salesStats.forEach((stat) => {
       map.set(stat.productId, stat.totalQuantity);
     });
     return map;
@@ -263,30 +290,39 @@ export default function Inventory() {
   // Filter and sort products
   const filteredProducts = useMemo(() => {
     let result = products.filter((product) => {
+      const q = search.trim().toLowerCase();
       const matchesSearch =
-        product.name.toLowerCase().includes(search.toLowerCase()) ||
-        product.barcode?.includes(search);
+        !q ||
+        product.name.toLowerCase().includes(q) ||
+        (product.sku && product.sku.toLowerCase().includes(q)) ||
+        (product.barcode && product.barcode.toLowerCase().includes(q)) ||
+        String(product.id) === q;
       const matchesCategory =
-        categoryFilter === "all" || product.category_id === categoryFilter;
+        categoryFilter === "all" ||
+        String(product.category_id) === String(categoryFilter);
       return matchesSearch && matchesCategory && product.is_active;
     });
 
     // Apply stock/sales filter
     switch (stockFilter) {
       case "low_stock":
-        result = result.filter(p => p.stock <= LOW_STOCK_THRESHOLD);
+        result = result.filter((p) => p.stock <= LOW_STOCK_THRESHOLD);
         break;
       case "best_sellers":
         result = result.sort((a, b) => {
-          const aSales = productSalesMap.get(a.id) || 0;
-          const bSales = productSalesMap.get(b.id) || 0;
+          const aSales =
+            productSalesMap.get(a.id) || productSalesMap.get(String(a.id)) || 0;
+          const bSales =
+            productSalesMap.get(b.id) || productSalesMap.get(String(b.id)) || 0;
           return bSales - aSales;
         });
         break;
       case "least_sellers":
         result = result.sort((a, b) => {
-          const aSales = productSalesMap.get(a.id) || 0;
-          const bSales = productSalesMap.get(b.id) || 0;
+          const aSales =
+            productSalesMap.get(a.id) || productSalesMap.get(String(a.id)) || 0;
+          const bSales =
+            productSalesMap.get(b.id) || productSalesMap.get(String(b.id)) || 0;
           return aSales - bSales;
         });
         break;
@@ -299,7 +335,7 @@ export default function Inventory() {
   const totalPages = Math.ceil(filteredProducts.length / ITEMS_PER_PAGE);
   const paginatedProducts = filteredProducts.slice(
     (currentPage - 1) * ITEMS_PER_PAGE,
-    currentPage * ITEMS_PER_PAGE
+    currentPage * ITEMS_PER_PAGE,
   );
 
   // Reset page when filters change
@@ -348,11 +384,11 @@ export default function Inventory() {
           setEditingProduct(null);
           setDialogOpen(false);
         },
-      }
+      },
     );
   };
 
-  const handleDelete = (id: string) => {
+  const handleDelete = (id: number | string) => {
     deleteProduct.mutate(id);
   };
 
@@ -404,7 +440,10 @@ export default function Inventory() {
           onChange={handleCategoryChange}
         />
 
-        <Select value={stockFilter} onValueChange={(v) => handleFilterChange(v as StockFilter)}>
+        <Select
+          value={stockFilter}
+          onValueChange={(v) => handleFilterChange(v as StockFilter)}
+        >
           <SelectTrigger className="w-full sm:w-48 h-9">
             <SlidersHorizontal className="ml-2 h-3.5 w-3.5 text-muted-foreground" />
             <SelectValue placeholder="فلتر المخزون" />
@@ -433,7 +472,9 @@ export default function Inventory() {
             <EmptyState
               icon={Package}
               title="لا توجد منتجات"
-              description={search ? "لا توجد نتائج للبحث" : "أضف منتجات جديدة لتظهر هنا"}
+              description={
+                search ? "لا توجد نتائج للبحث" : "أضف منتجات جديدة لتظهر هنا"
+              }
             />
           </CardContent>
         </Card>
@@ -453,32 +494,39 @@ export default function Inventory() {
                   <CardContent className="p-4 space-y-3">
                     <div className="flex items-start justify-between">
                       <div className="space-y-1">
-                        <h3 className="font-semibold text-base">{product.name}</h3>
+                        <h3 className="font-semibold text-base">
+                          {product.name}
+                        </h3>
                         <div className="flex flex-wrap gap-1.5 items-center">
+                          {(product.barcode || product.sku) && (
+                            <Badge
+                              variant="secondary"
+                              className="font-mono text-xs text-primary font-bold"
+                            >
+                              {product.barcode || product.sku}
+                            </Badge>
+                          )}
                           <Badge variant="outline" className="text-xs">
                             {product.category?.name || "-"}
                           </Badge>
-                          {product.barcode && (
-                            <span className="font-mono text-[11px] text-muted-foreground">
-                              {product.barcode}
-                            </span>
-                          )}
                         </div>
                       </div>
-                      <div>
-                        {getStockBadge(product.stock)}
-                      </div>
+                      <div>{getStockBadge(product.stock)}</div>
                     </div>
 
                     <div className="grid grid-cols-2 gap-2 text-xs border-t border-b py-2 my-2 bg-muted/20 px-2 rounded-md">
                       <div>
-                        <span className="text-muted-foreground block">سعر كاش</span>
+                        <span className="text-muted-foreground block">
+                          سعر كاش
+                        </span>
                         <span className="font-bold text-success text-sm">
                           {formatCurrency(product.sell_price_cash)}
                         </span>
                       </div>
                       <div>
-                        <span className="text-muted-foreground block">سعر آجل</span>
+                        <span className="text-muted-foreground block">
+                          سعر آجل
+                        </span>
                         <span className="font-bold text-primary text-sm">
                           {formatCurrency(product.sell_price_credit)}
                         </span>
@@ -486,15 +534,21 @@ export default function Inventory() {
                       {isAdmin && (
                         <>
                           <div>
-                            <span className="text-muted-foreground block">سعر الشراء</span>
+                            <span className="text-muted-foreground block">
+                              سعر الشراء
+                            </span>
                             <span className="font-bold text-muted-foreground">
                               {formatCurrency(product.buy_price)}
                             </span>
                           </div>
                           <div>
-                            <span className="text-muted-foreground block">الربح (كاش)</span>
+                            <span className="text-muted-foreground block">
+                              الربح (كاش)
+                            </span>
                             <span className="font-bold text-green-600">
-                              {formatCurrency(product.sell_price_cash - product.buy_price)}
+                              {formatCurrency(
+                                product.sell_price_cash - product.buy_price,
+                              )}
                             </span>
                           </div>
                         </>
@@ -503,10 +557,16 @@ export default function Inventory() {
 
                     <div className="flex items-center justify-between">
                       <span className="text-xs text-muted-foreground">
-                        المبيعات: <span className="font-semibold text-foreground">{sales} قطعة</span>
+                        المبيعات:{" "}
+                        <span className="font-semibold text-foreground">
+                          {sales} قطعة
+                        </span>
                       </span>
 
-                      <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                      <div
+                        className="flex items-center gap-1"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <Button
                           variant="ghost"
                           size="icon"
@@ -562,14 +622,16 @@ export default function Inventory() {
           {/* Desktop Table Layout */}
           <Card className="hidden sm:block">
             <CardContent className="p-0">
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto" dir="rtl">
                 <Table>
                   <TableHeader>
                     <TableRow>
                       <TableHead>{AR.inventory.productName}</TableHead>
+                      <TableHead>الباركود / رمز المنتج</TableHead>
                       <TableHead>{AR.inventory.category}</TableHead>
-                      <TableHead>{AR.inventory.barcode}</TableHead>
-                      {isAdmin && <TableHead>{AR.inventory.buyPrice}</TableHead>}
+                      {isAdmin && (
+                        <TableHead>{AR.inventory.buyPrice}</TableHead>
+                      )}
                       <TableHead>سعر كاش</TableHead>
                       <TableHead>سعر آجل</TableHead>
                       {isAdmin && <TableHead>{AR.inventory.profit}</TableHead>}
@@ -589,11 +651,13 @@ export default function Inventory() {
                         <TableCell className="font-medium">
                           {product.name}
                         </TableCell>
-                        <TableCell>
-                          <Badge variant="outline">{product.category?.name || "-"}</Badge>
+                        <TableCell className="font-mono text-sm font-semibold text-primary">
+                          {product.barcode || product.sku || "-"}
                         </TableCell>
-                        <TableCell className="font-mono text-sm text-muted-foreground">
-                          {product.barcode || "-"}
+                        <TableCell>
+                          <Badge variant="outline">
+                            {product.category?.name || "-"}
+                          </Badge>
                         </TableCell>
                         {isAdmin && (
                           <TableCell className="price-display">
@@ -608,7 +672,9 @@ export default function Inventory() {
                         </TableCell>
                         {isAdmin && (
                           <TableCell className="price-display price-profit">
-                            {formatCurrency(product.sell_price_cash - product.buy_price)}
+                            {formatCurrency(
+                              product.sell_price_cash - product.buy_price,
+                            )}
                           </TableCell>
                         )}
                         <TableCell>{getStockBadge(product.stock)}</TableCell>
@@ -616,7 +682,10 @@ export default function Inventory() {
                           {productSalesMap.get(product.id) || 0}
                         </TableCell>
                         <TableCell>
-                          <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                          <div
+                            className="flex items-center gap-1"
+                            onClick={(e) => e.stopPropagation()}
+                          >
                             <Button
                               variant="ghost"
                               size="icon"
@@ -643,7 +712,9 @@ export default function Inventory() {
                               </AlertDialogTrigger>
                               <AlertDialogContent>
                                 <AlertDialogHeader>
-                                  <AlertDialogTitle>حذف المنتج</AlertDialogTitle>
+                                  <AlertDialogTitle>
+                                    حذف المنتج
+                                  </AlertDialogTitle>
                                   <AlertDialogDescription>
                                     هل أنت متأكد من حذف "{product.name}"؟
                                   </AlertDialogDescription>
@@ -677,8 +748,12 @@ export default function Inventory() {
           <PaginationContent>
             <PaginationItem>
               <PaginationPrevious
-                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                className={currentPage === 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                className={
+                  currentPage === 1
+                    ? "pointer-events-none opacity-50"
+                    : "cursor-pointer"
+                }
               />
             </PaginationItem>
             {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
@@ -694,8 +769,14 @@ export default function Inventory() {
             ))}
             <PaginationItem>
               <PaginationNext
-                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                className={currentPage === totalPages ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                onClick={() =>
+                  setCurrentPage((p) => Math.min(totalPages, p + 1))
+                }
+                className={
+                  currentPage === totalPages
+                    ? "pointer-events-none opacity-50"
+                    : "cursor-pointer"
+                }
               />
             </PaginationItem>
           </PaginationContent>

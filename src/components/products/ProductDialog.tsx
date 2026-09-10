@@ -18,7 +18,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Product, Category, CreateProductData, useUploadProductImage } from "@/hooks/useProducts";
+import {
+  Product,
+  Category,
+  CreateProductData,
+  useUploadProductImage,
+} from "@/hooks/useProducts";
 
 interface ProductDialogProps {
   open: boolean;
@@ -46,19 +51,19 @@ export function ProductDialog({
   const [categoryId, setCategoryId] = useState<string>("");
   const [imageUrl, setImageUrl] = useState<string>("");
   const [imagePreview, setImagePreview] = useState<string>("");
-  
+
   const fileInputRef = useRef<HTMLInputElement>(null);
   const uploadImage = useUploadProductImage();
 
   useEffect(() => {
     if (product) {
       setName(product.name);
-      setBarcode(product.barcode || "");
+      setBarcode(product.barcode || product.sku || "");
       setBuyPrice(product.buy_price.toString());
       setSellPriceCash(product.sell_price_cash.toString());
       setSellPriceCredit(product.sell_price_credit.toString());
       setStock(product.stock.toString());
-      setCategoryId(product.category_id || "");
+      setCategoryId(product.category_id ? String(product.category_id) : "");
       setImageUrl(product.image_url || "");
       setImagePreview(product.image_url || "");
     } else {
@@ -113,11 +118,12 @@ export function ProductDialog({
     onSave({
       name: name.trim(),
       barcode: barcode.trim() || undefined,
+      sku: barcode.trim() || undefined,
       buy_price: parseFloat(buyPrice) || 0,
       sell_price_cash: parseFloat(sellPriceCash) || 0,
       sell_price_credit: parseFloat(sellPriceCredit) || 0,
       stock: parseInt(stock) || 0,
-      category_id: categoryId || undefined,
+      category_id: categoryId ? parseInt(categoryId, 10) : undefined,
       image_url: imageUrl || undefined,
     });
   };
@@ -192,14 +198,14 @@ export function ProductDialog({
 
           {/* Barcode */}
           <div className="space-y-2">
-            <Label htmlFor="barcode">الرمز السريع (الباركود)</Label>
+            <Label htmlFor="barcode">الباركود / رمز المنتج</Label>
             <Input
               id="barcode"
               value={barcode}
               onChange={(e) => setBarcode(e.target.value)}
-              placeholder="أدخل الرمز/الباركود (يتم توليده تلقائياً إذا تُرك فارغاً)"
-              dir="rtl"
-              className="text-right"
+              placeholder="اتركه فارغاً للتوليد التلقائي: 1001، 1002..."
+              dir="ltr"
+              className="font-mono text-left"
             />
           </div>
 
@@ -212,7 +218,7 @@ export function ProductDialog({
               </SelectTrigger>
               <SelectContent>
                 {categories.map((category) => (
-                  <SelectItem key={category.id} value={category.id}>
+                  <SelectItem key={category.id} value={String(category.id)}>
                     {category.name}
                   </SelectItem>
                 ))}

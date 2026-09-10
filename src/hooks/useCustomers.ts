@@ -3,7 +3,7 @@ import { api } from "@/lib/api";
 import { toast } from "sonner";
 
 export interface Customer {
-  id: string;
+  id: number;
   name: string;
   phone: string | null;
   total_debt: number;
@@ -13,15 +13,15 @@ export interface Customer {
 }
 
 export interface CustomerTransaction {
-  id: string;
-  customer_id: string;
+  id: number;
+  customer_id: number;
   amount: number;
   type: "purchase_on_credit" | "payment_installment" | "return_refund";
   note: string | null;
   reference_id: string | null;
-  invoice_id?: string | null;
+  invoice_id?: number | string | null;
   created_at: string;
-  performed_by: string | null;
+  performed_by: number | null;
 }
 
 export interface CustomerTransactionWithUser extends CustomerTransaction {
@@ -39,7 +39,7 @@ export interface CreateCustomerData {
 }
 
 export interface CreateTransactionData {
-  customer_id: string;
+  customer_id: number | string;
   amount: number;
   type: "purchase_on_credit" | "payment_installment";
   note?: string;
@@ -53,7 +53,7 @@ export function useCustomers() {
   });
 }
 
-export function useCustomer(id: string | null) {
+export function useCustomer(id: number | string | null) {
   return useQuery({
     queryKey: ["customer", id],
     queryFn: () => (id ? api.get<Customer>(`/customers/${id}`) : null),
@@ -61,23 +61,29 @@ export function useCustomer(id: string | null) {
   });
 }
 
-export function useCustomerTransactions(customerId: string | null) {
+export function useCustomerTransactions(customerId: number | string | null) {
   return useQuery({
     queryKey: ["customer-transactions", customerId],
     queryFn: () =>
       customerId
-        ? api.get<CustomerTransaction[]>(`/customers/${customerId}/transactions`)
+        ? api.get<CustomerTransaction[]>(
+            `/customers/${customerId}/transactions`,
+          )
         : [],
     enabled: !!customerId,
   });
 }
 
-export function useCustomerTransactionsWithUser(customerId: string | null) {
+export function useCustomerTransactionsWithUser(
+  customerId: number | string | null,
+) {
   return useQuery({
     queryKey: ["customer-transactions-with-user", customerId],
     queryFn: () =>
       customerId
-        ? api.get<CustomerTransactionWithUser[]>(`/customers/${customerId}/transactions`)
+        ? api.get<CustomerTransactionWithUser[]>(
+            `/customers/${customerId}/transactions`,
+          )
         : [],
     enabled: !!customerId,
   });
@@ -107,12 +113,22 @@ export function useCreateCustomer() {
 export function useUpdateCustomer() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: CreateCustomerData }) =>
+    mutationFn: ({
+      id,
+      data,
+    }: {
+      id: number | string;
+      data: CreateCustomerData;
+    }) =>
       api.put<Customer>(`/customers/${id}`, {
         name: data.name.trim(),
         phone: data.phone?.trim() || null,
-        ...(data.total_debt !== undefined ? { total_debt: data.total_debt } : {}),
-        ...(data.monthly_installment !== undefined ? { monthly_installment: data.monthly_installment } : {}),
+        ...(data.total_debt !== undefined
+          ? { total_debt: data.total_debt }
+          : {}),
+        ...(data.monthly_installment !== undefined
+          ? { monthly_installment: data.monthly_installment }
+          : {}),
       }),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["customers"] });
@@ -129,7 +145,8 @@ export function useUpdateCustomer() {
 export function useDeleteCustomer() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => api.delete<{ success: boolean }>(`/customers/${id}`),
+    mutationFn: (id: number | string) =>
+      api.delete<{ success: boolean }>(`/customers/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["customers"] });
       toast.success("تم حذف العميل بنجاح");
@@ -153,7 +170,9 @@ export function useAddTransaction() {
       }),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["customers"] });
-      queryClient.invalidateQueries({ queryKey: ["customer", variables.customer_id] });
+      queryClient.invalidateQueries({
+        queryKey: ["customer", variables.customer_id],
+      });
       queryClient.invalidateQueries({
         queryKey: ["customer-transactions", variables.customer_id],
       });
@@ -163,7 +182,7 @@ export function useAddTransaction() {
       toast.success(
         variables.type === "payment_installment"
           ? "تم تسجيل الدفعة بنجاح"
-          : "تم تسجيل المشتريات الآجلة بنجاح"
+          : "تم تسجيل المشتريات الآجلة بنجاح",
       );
     },
     onError: (error: Error) => {
@@ -181,7 +200,7 @@ export function useAddPayment() {
       amount,
       note,
     }: {
-      customerId: string;
+      customerId: number | string;
       amount: number;
       note?: string;
     }) =>

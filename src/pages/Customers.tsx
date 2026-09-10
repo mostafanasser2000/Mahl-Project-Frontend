@@ -32,6 +32,7 @@ const ITEMS_PER_PAGE = 10;
 export default function Customers() {
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
+  const [exactMatch, setExactMatch] = useState(false);
   const [customerDialogOpen, setCustomerDialogOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -41,22 +42,59 @@ export default function Customers() {
   // Mutations
   const createCustomer = useCreateCustomer();
 
-  // Filter customers
-  const filteredCustomers = customers.filter(
-    (customer) =>
-      customer.name.toLowerCase().includes(search.toLowerCase()) ||
-      customer.phone?.includes(search)
+  // Sort customers sequentially by ID
+  const sortedCustomers = [...customers].sort(
+    (a, b) => Number(a.id) - Number(b.id),
   );
+
+  // Filter customers
+  const filteredCustomers = sortedCustomers.filter((customer) => {
+    const q = search.toLowerCase().trim();
+    if (!q) return true;
+    const qWithoutHash = q.startsWith("#") ? q.slice(1).trim() : q;
+    const isNumeric = /^\d+$/.test(qWithoutHash);
+
+    // If Enter was pressed and query is numeric, match exact customer ID
+    if (exactMatch && isNumeric) {
+      return customer.id === Number(qWithoutHash);
+    }
+
+    // If Enter was pressed and query is non-numeric, match exact name or phone
+    if (exactMatch) {
+      const exactFound = sortedCustomers.some(
+        (c) =>
+          c.name.toLowerCase() === q ||
+          (c.phone && c.phone === q) ||
+          String(c.id) === qWithoutHash,
+      );
+      if (exactFound) {
+        return (
+          customer.name.toLowerCase() === q ||
+          customer.phone === q ||
+          String(customer.id) === qWithoutHash
+        );
+      }
+    }
+
+    return (
+      customer.name.toLowerCase().includes(q) ||
+      (customer.phone && customer.phone.includes(q)) ||
+      String(customer.id).includes(q) ||
+      (qWithoutHash ? String(customer.id).includes(qWithoutHash) : false)
+    );
+  });
 
   // Pagination
   const totalPages = Math.ceil(filteredCustomers.length / ITEMS_PER_PAGE);
   const paginatedCustomers = filteredCustomers.slice(
     (currentPage - 1) * ITEMS_PER_PAGE,
-    currentPage * ITEMS_PER_PAGE
+    currentPage * ITEMS_PER_PAGE,
   );
 
   // Handlers
-  const handleCreateCustomer = (data: CreateCustomerData & { total_debt?: number }) => {
+  const handleCreateCustomer = (
+    data: CreateCustomerData & { total_debt?: number },
+  ) => {
     createCustomer.mutate(data, {
       onSuccess: () => setCustomerDialogOpen(false),
     });
@@ -69,7 +107,15 @@ export default function Customers() {
   // Reset to page 1 when search changes
   const handleSearchChange = (value: string) => {
     setSearch(value);
+    setExactMatch(false);
     setCurrentPage(1);
+  };
+
+  const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") {
+      setExactMatch(true);
+      setCurrentPage(1);
+    }
   };
 
   const handleOverdueCustomerClick = (customer: OverdueCustomer) => {
@@ -103,7 +149,8 @@ export default function Customers() {
           <SearchInput
             value={search}
             onChange={handleSearchChange}
-            placeholder="ابحث بالاسم أو رقم الهاتف..."
+            onKeyDown={handleSearchKeyDown}
+            placeholder="ابحث بالاسم أو رقم العميل أو الهاتف..."
             className="max-w-sm"
           />
 
@@ -118,7 +165,9 @@ export default function Customers() {
             <EmptyState
               icon={Users}
               title="لا يوجد عملاء"
-              description={search ? "لا توجد نتائج للبحث" : "أضف عملاء جدد لتظهر هنا"}
+              description={
+                search ? "لا توجد نتائج للبحث" : "أضف عملاء جدد لتظهر هنا"
+              }
             />
           ) : (
             <>
@@ -134,7 +183,9 @@ export default function Customers() {
                     <PaginationContent>
                       <PaginationItem>
                         <PaginationPrevious
-                          onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                          onClick={() =>
+                            setCurrentPage((p) => Math.max(1, p - 1))
+                          }
                           className={
                             currentPage === 1
                               ? "pointer-events-none opacity-50"
@@ -153,7 +204,7 @@ export default function Customers() {
                               {page}
                             </PaginationLink>
                           </PaginationItem>
-                        )
+                        ),
                       )}
                       <PaginationItem>
                         <PaginationNext
@@ -176,7 +227,9 @@ export default function Customers() {
         </TabsContent>
 
         <TabsContent value="overdue">
-          <OverdueCustomersSection onCustomerClick={handleOverdueCustomerClick} />
+          <OverdueCustomersSection
+            onCustomerClick={handleOverdueCustomerClick}
+          />
         </TabsContent>
       </Tabs>
 

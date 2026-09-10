@@ -66,11 +66,11 @@ export default function POS() {
     });
   };
 
-  const updateQuantity = (productId: string, delta: number) => {
+  const updateQuantity = (productId: number | string, delta: number) => {
     setCart((prev) =>
       prev
         .map((item) => {
-          if (item.product.id !== productId) return item;
+          if (String(item.product.id) !== String(productId)) return item;
           const newQty = item.quantity + delta;
           if (newQty <= 0) return item;
           if (newQty > item.product.stock) return item;
@@ -80,8 +80,8 @@ export default function POS() {
     );
   };
 
-  const removeFromCart = (productId: string) => {
-    setCart((prev) => prev.filter((item) => item.product.id !== productId));
+  const removeFromCart = (productId: number | string) => {
+    setCart((prev) => prev.filter((item) => String(item.product.id) !== String(productId)));
   };
 
   const clearCart = () => {
@@ -104,7 +104,7 @@ export default function POS() {
 
   const itemsCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
-  const selectedCustomerData = customers.find(c => c.id === selectedCustomer);
+  const selectedCustomerData = customers.find(c => String(c.id) === selectedCustomer);
   // Resolved display name: registered customer name OR manually typed name (works for both cash and credit)
   const resolvedCustomerName = selectedCustomerData?.name || customerName || undefined;
 

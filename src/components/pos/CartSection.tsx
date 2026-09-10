@@ -18,8 +18,8 @@ interface CartSectionProps {
   customerName: string;
   onCustomerChange: (value: string) => void;
   onCustomerNameChange: (value: string) => void;
-  onUpdateQuantity: (productId: string, delta: number) => void;
-  onRemoveItem: (productId: string) => void;
+  onUpdateQuantity: (productId: number | string, delta: number) => void;
+  onRemoveItem: (productId: number | string) => void;
   onClearCart: () => void;
   onCheckout: () => void;
   isCheckoutPending: boolean;
@@ -59,7 +59,7 @@ export function CartSection({
 
   const itemsCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
-  const selectedCustomerData = customers.find(c => c.id === selectedCustomer);
+  const selectedCustomerData = customers.find(c => String(c.id) === selectedCustomer);
 
   const remainingDebt = Math.max(0, subtotal - downPayment);
 

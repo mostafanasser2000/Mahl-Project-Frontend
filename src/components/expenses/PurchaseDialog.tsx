@@ -27,7 +27,7 @@ interface PurchaseDialogProps {
 
 interface PurchaseItem {
   id: string;
-  product_id?: string;
+  product_id?: number | string;
   product_name: string;
   quantity: number;
   unit_price: number;
@@ -74,10 +74,10 @@ export function PurchaseDialog({ open, onOpenChange }: PurchaseDialogProps) {
   };
 
   const handleProductSelect = (itemId: string, productId: string) => {
-    const product = products?.find((p) => p.id === productId);
+    const product = products?.find((p) => String(p.id) === productId);
     if (product) {
       updateItem(itemId, {
-        product_id: productId,
+        product_id: product.id,
         product_name: product.name,
         unit_price: product.buy_price,
       });
@@ -163,7 +163,7 @@ export function PurchaseDialog({ open, onOpenChange }: PurchaseDialogProps) {
                       <Label className="text-xs">المنتج</Label>
                     )}
                     <Select
-                      value={item.product_id}
+                      value={item.product_id ? String(item.product_id) : ""}
                       onValueChange={(v) => handleProductSelect(item.id, v)}
                     >
                       <SelectTrigger>
@@ -171,7 +171,7 @@ export function PurchaseDialog({ open, onOpenChange }: PurchaseDialogProps) {
                       </SelectTrigger>
                       <SelectContent>
                         {products?.map((product) => (
-                          <SelectItem key={product.id} value={product.id}>
+                          <SelectItem key={product.id} value={String(product.id)}>
                             {product.name}
                           </SelectItem>
                         ))}

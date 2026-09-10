@@ -3,7 +3,7 @@ import { api } from "@/lib/api";
 import { toast } from "sonner";
 
 export interface InstallmentPlanConfig {
-  id: string;
+  id: number;
   name: string;
   months: number;
   min_amount: number;
@@ -19,7 +19,7 @@ export interface CreateInstallmentConfigInput {
 }
 
 export interface UpdateInstallmentConfigInput {
-  id: string;
+  id: number | string;
   data: Partial<CreateInstallmentConfigInput>;
 }
 
@@ -27,7 +27,9 @@ export function useInstallmentConfigs() {
   return useQuery<InstallmentPlanConfig[]>({
     queryKey: ["installment-configs"],
     queryFn: async () => {
-      const response = await api.get<InstallmentPlanConfig[]>("/installment-configs");
+      const response = await api.get<InstallmentPlanConfig[]>(
+        "/installment-configs",
+      );
       return response;
     },
   });
@@ -68,7 +70,8 @@ export function useUpdateInstallmentConfig() {
 export function useDeleteInstallmentConfig() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => api.delete(`/installment-configs/${id}`),
+    mutationFn: (id: number | string) =>
+      api.delete(`/installment-configs/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["installment-configs"] });
       toast.success("تم حذف خطة التقسيط بنجاح");

@@ -10,7 +10,7 @@ export const AR = {
     settings: "الإعدادات",
     logout: "تسجيل الخروج",
   },
-  
+
   // Common
   common: {
     add: "إضافة",
@@ -32,7 +32,7 @@ export const AR = {
     total: "الإجمالي",
     details: "التفاصيل",
   },
-  
+
   // Dashboard
   dashboard: {
     title: "لوحة التحكم",
@@ -49,7 +49,7 @@ export const AR = {
     addCustomer: "إضافة عميل",
     receivePayment: "استلام دفعة",
   },
-  
+
   // Inventory
   inventory: {
     title: "إدارة المخزون",
@@ -68,7 +68,7 @@ export const AR = {
     profit: "الربح",
     productImage: "صورة المنتج",
   },
-  
+
   // POS
   pos: {
     title: "نقطة البيع",
@@ -90,12 +90,13 @@ export const AR = {
     quantity: "الكمية",
     itemsCount: "عدد المنتجات",
   },
-  
+
   // Customers
   customers: {
     title: "إدارة العملاء",
     addCustomer: "إضافة عميل جديد",
     customerName: "اسم العميل",
+    customerNumber: "رقم العميل",
     phone: "رقم الهاتف",
     currentDebt: "الدين الحالي",
     totalPurchases: "إجمالي المشتريات",
@@ -110,7 +111,7 @@ export const AR = {
     },
     noDebt: "لا يوجد دين",
   },
-  
+
   // Reports (Admin only)
   reports: {
     title: "التقارير",
@@ -125,7 +126,7 @@ export const AR = {
     from: "من",
     to: "إلى",
   },
-  
+
   // Auth
   auth: {
     login: "تسجيل الدخول",
@@ -138,7 +139,7 @@ export const AR = {
     users: "المستخدمين",
     addUser: "إضافة مستخدم",
   },
-  
+
   // Messages
   messages: {
     success: "تمت العملية بنجاح",

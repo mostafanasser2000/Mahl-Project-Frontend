@@ -1,5 +1,5 @@
-import { useNavigate } from 'react-router-dom';
-import { Phone } from 'lucide-react';
+import { useNavigate } from "react-router-dom";
+import { Phone } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -7,13 +7,13 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
-import { Customer } from '@/hooks/useCustomers';
-import { format } from 'date-fns';
-import { ar } from 'date-fns/locale';
-import { AR, formatCurrency, formatDate, formatTime } from '@/lib/constants';
-import { CustomerCard } from './CustomerCard';
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Customer } from "@/hooks/useCustomers";
+import { format } from "date-fns";
+import { ar } from "date-fns/locale";
+import { AR, formatCurrency, formatDate, formatTime } from "@/lib/constants";
+import { CustomerCard } from "./CustomerCard";
 
 interface CustomerTableProps {
   customers: Customer[];
@@ -49,10 +49,14 @@ export function CustomerTable({
       </div>
 
       {/* Desktop Table Layout */}
-      <div className="hidden sm:block overflow-x-auto rounded-lg border" dir="rtl">
+      <div
+        className="hidden sm:block overflow-x-auto rounded-lg border"
+        dir="rtl"
+      >
         <Table>
           <TableHeader>
             <TableRow>
+              <TableHead>رقم العميل</TableHead>
               <TableHead>العميل</TableHead>
               <TableHead>رقم الهاتف</TableHead>
               <TableHead>المبلغ المتبقي</TableHead>
@@ -67,6 +71,9 @@ export function CustomerTable({
                 className="cursor-pointer hover:bg-muted/50"
                 onClick={() => handleRowClick(customer)}
               >
+                <TableCell className="font-mono font-semibold text-primary">
+                  {customer.id}
+                </TableCell>
                 <TableCell>
                   <div className="flex items-center gap-3">
                     <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-primary text-sm font-bold">
@@ -78,8 +85,8 @@ export function CustomerTable({
                 <TableCell>
                   {customer.phone ? (
                     <span
-                       dir="ltr"
-                       className="inline-flex items-center gap-1 text-sm text-muted-foreground"
+                      dir="ltr"
+                      className="inline-flex items-center gap-1 text-sm text-muted-foreground"
                     >
                       <Phone className="h-3 w-3" />
                       {customer.phone}
@@ -103,7 +110,8 @@ export function CustomerTable({
                   )}
                 </TableCell>
                 <TableCell>
-                  {customer.total_debt > 0 && customer.monthly_installment > 0 ? (
+                  {customer.total_debt > 0 &&
+                  customer.monthly_installment > 0 ? (
                     <span className="font-semibold text-primary">
                       {formatCurrency(customer.monthly_installment)} / شهر
                     </span>

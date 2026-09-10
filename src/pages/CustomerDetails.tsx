@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useState } from "react";
+import { useParams, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
   Plus,
@@ -14,15 +14,15 @@ import {
   RefreshCw,
   Calendar,
   Eye,
-} from 'lucide-react';
-import { AR, formatCurrency, formatDate } from '@/lib/constants';
-import { InvoiceDetailDialog } from '@/components/invoices/InvoiceDetailDialog';
-import { PageHeader } from '@/components/shared/PageHeader';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Skeleton } from '@/components/ui/skeleton';
-import { useInstallmentConfigs } from '@/hooks/useInstallmentConfigs';
+} from "lucide-react";
+import { AR, formatCurrency, formatDate } from "@/lib/constants";
+import { InvoiceDetailDialog } from "@/components/invoices/InvoiceDetailDialog";
+import { PageHeader } from "@/components/shared/PageHeader";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useInstallmentConfigs } from "@/hooks/useInstallmentConfigs";
 import {
   Pagination,
   PaginationContent,
@@ -30,7 +30,7 @@ import {
   PaginationLink,
   PaginationNext,
   PaginationPrevious,
-} from '@/components/ui/pagination';
+} from "@/components/ui/pagination";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -41,7 +41,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
+} from "@/components/ui/alert-dialog";
 import {
   Table,
   TableBody,
@@ -49,9 +49,9 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table';
-import { CustomerDialog } from '@/components/customers/CustomerDialog';
-import { PaymentDialog } from '@/components/customers/PaymentDialog';
+} from "@/components/ui/table";
+import { CustomerDialog } from "@/components/customers/CustomerDialog";
+import { PaymentDialog } from "@/components/customers/PaymentDialog";
 import {
   useCustomer,
   useCustomerTransactionsWithUser,
@@ -59,8 +59,8 @@ import {
   useDeleteCustomer,
   useAddTransaction,
   CreateCustomerData,
-} from '@/hooks/useCustomers';
-import { cn } from '@/lib/utils';
+} from "@/hooks/useCustomers";
+import { cn } from "@/lib/utils";
 
 const ITEMS_PER_PAGE = 10;
 
@@ -92,7 +92,9 @@ export default function CustomerDetails() {
     currentPage * ITEMS_PER_PAGE,
   );
 
-  const handleUpdateCustomer = (data: CreateCustomerData & { total_debt?: number }) => {
+  const handleUpdateCustomer = (
+    data: CreateCustomerData & { total_debt?: number },
+  ) => {
     if (!customer) return;
     updateCustomer.mutate(
       { id: customer.id, data },
@@ -105,7 +107,7 @@ export default function CustomerDetails() {
   const handleDeleteCustomer = () => {
     if (!customer) return;
     deleteCustomer.mutate(customer.id, {
-      onSuccess: () => navigate('/customers'),
+      onSuccess: () => navigate("/customers"),
     });
   };
 
@@ -115,7 +117,7 @@ export default function CustomerDetails() {
       {
         customer_id: customer.id,
         amount,
-        type: 'payment_installment',
+        type: "payment_installment",
         note,
       },
       {
@@ -142,7 +144,7 @@ export default function CustomerDetails() {
     return (
       <div className="flex flex-col items-center justify-center py-20">
         <p className="text-lg text-muted-foreground">العميل غير موجود</p>
-        <Button variant="link" onClick={() => navigate('/customers')}>
+        <Button variant="link" onClick={() => navigate("/customers")}>
           العودة للعملاء
         </Button>
       </div>
@@ -160,7 +162,7 @@ export default function CustomerDetails() {
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => navigate('/customers')}
+              onClick={() => navigate("/customers")}
             >
               <ArrowRight className="h-5 w-5" />
             </Button>
@@ -204,14 +206,23 @@ export default function CustomerDetails() {
       {/* Customer Info Cards */}
       {(() => {
         const matchingPlans = configs.filter(
-          (c) => customer.total_debt >= c.min_amount && customer.total_debt <= c.max_amount
+          (c) =>
+            customer.total_debt >= c.min_amount &&
+            customer.total_debt <= c.max_amount,
         );
-        const activePlan = matchingPlans.length > 0
-          ? [...matchingPlans].sort((a, b) => a.months - b.months)[0]
-          : null;
+        const activePlan =
+          matchingPlans.length > 0
+            ? [...matchingPlans].sort((a, b) => a.months - b.months)[0]
+            : null;
 
         return (
-          <div className={cn("grid gap-4 text-right", customer.total_debt > 0 ? "md:grid-cols-4" : "md:grid-cols-3")} dir="rtl">
+          <div
+            className={cn(
+              "grid gap-4 text-right",
+              customer.total_debt > 0 ? "md:grid-cols-4" : "md:grid-cols-3",
+            )}
+            dir="rtl"
+          >
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">
@@ -225,7 +236,12 @@ export default function CustomerDetails() {
                     {customer.name.charAt(0)}
                   </div>
                   <div>
-                    <p className="font-medium">{customer.name}</p>
+                    <div className="flex items-center gap-2">
+                      <p className="font-medium">{customer.name}</p>
+                      <span className="font-mono text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
+                        {customer.id}
+                      </span>
+                    </div>
                     {customer.phone ? (
                       <p
                         dir="ltr"
@@ -270,7 +286,9 @@ export default function CustomerDetails() {
               <Card className="border-primary/20 bg-primary/5">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                   <CardTitle className="text-sm font-medium text-primary">
-                    {customer.monthly_installment > 0 ? "القسط الشهري المحدد" : "القسط الشهري المقترح"}
+                    {customer.monthly_installment > 0
+                      ? "القسط الشهري المحدد"
+                      : "القسط الشهري المقترح"}
                   </CardTitle>
                   <Calendar className="h-4 w-4 text-primary" />
                 </CardHeader>
@@ -287,7 +305,10 @@ export default function CustomerDetails() {
                   ) : activePlan ? (
                     <>
                       <div className="text-xl font-bold text-primary">
-                        {formatCurrency(Math.ceil(customer.total_debt / activePlan.months))} / شهر
+                        {formatCurrency(
+                          Math.ceil(customer.total_debt / activePlan.months),
+                        )}{" "}
+                        / شهر
                       </div>
                       <p className="text-xs text-muted-foreground">
                         بناءً على {activePlan.name} ({activePlan.months} أشهر)
@@ -309,7 +330,9 @@ export default function CustomerDetails() {
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">عدد المعاملات</CardTitle>
+                <CardTitle className="text-sm font-medium">
+                  عدد المعاملات
+                </CardTitle>
                 <Receipt className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
@@ -365,20 +388,20 @@ export default function CustomerDetails() {
                   </TableHeader>
                   <TableBody>
                     {paginatedTransactions.map((tx) => {
-                      const isPurchase = tx.type === 'purchase_on_credit';
-                      const isReturn = tx.type === 'return_refund';
+                      const isPurchase = tx.type === "purchase_on_credit";
+                      const isReturn = tx.type === "return_refund";
                       return (
                         <TableRow key={tx.id}>
                           <TableCell>
                             <div className="flex items-center gap-2">
                               <div
                                 className={cn(
-                                  'flex h-8 w-8 items-center justify-center rounded-full',
+                                  "flex h-8 w-8 items-center justify-center rounded-full",
                                   isPurchase
-                                    ? 'bg-debt/10 text-debt'
+                                    ? "bg-debt/10 text-debt"
                                     : isReturn
-                                    ? 'bg-red-100 text-red-600 dark:bg-red-950/20 dark:text-red-400'
-                                    : 'bg-success/10 text-success',
+                                      ? "bg-red-100 text-red-600 dark:bg-red-950/20 dark:text-red-400"
+                                      : "bg-success/10 text-success",
                                 )}
                               >
                                 {isPurchase ? (
@@ -393,30 +416,34 @@ export default function CustomerDetails() {
                                 {isPurchase
                                   ? AR.customers.transactionType.purchase
                                   : isReturn
-                                  ? 'مرتجع بضاعة'
-                                  : AR.customers.transactionType.payment}
+                                    ? "مرتجع بضاعة"
+                                    : AR.customers.transactionType.payment}
                               </span>
                             </div>
                           </TableCell>
                           <TableCell>
                             <span
                               className={cn(
-                                'font-bold',
-                                isPurchase ? 'text-debt' : isReturn ? 'text-red-500' : 'text-success',
+                                "font-bold",
+                                isPurchase
+                                  ? "text-debt"
+                                  : isReturn
+                                    ? "text-red-500"
+                                    : "text-success",
                               )}
                             >
-                              {isPurchase ? '+' : '-'}
+                              {isPurchase ? "+" : "-"}
                               {formatCurrency(tx.amount)}
                             </span>
                           </TableCell>
                           <TableCell>
                             <span className="text-sm text-muted-foreground">
-                              {tx.note || '-'}
+                              {tx.note || "-"}
                             </span>
                           </TableCell>
                           <TableCell>
                             <span className="text-sm text-muted-foreground">
-                              {tx.performed_by_user?.username || '-'}
+                              {tx.performed_by_user?.username || "-"}
                             </span>
                           </TableCell>
                           <TableCell>
@@ -429,13 +456,15 @@ export default function CustomerDetails() {
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                onClick={() => setSelectedInvoice({ id: tx.invoice_id })}
+                                onClick={() =>
+                                  setSelectedInvoice({ id: tx.invoice_id })
+                                }
                                 title="عرض الفاتورة"
                               >
                                 <Eye className="h-4 w-4 text-primary" />
                               </Button>
                             ) : (
-                              '-'
+                              "-"
                             )}
                           </TableCell>
                         </TableRow>
@@ -457,8 +486,8 @@ export default function CustomerDetails() {
                           }
                           className={
                             currentPage === 1
-                              ? 'pointer-events-none opacity-50'
-                              : 'cursor-pointer'
+                              ? "pointer-events-none opacity-50"
+                              : "cursor-pointer"
                           }
                         />
                       </PaginationItem>
@@ -482,8 +511,8 @@ export default function CustomerDetails() {
                           }
                           className={
                             currentPage === totalPages
-                              ? 'pointer-events-none opacity-50'
-                              : 'cursor-pointer'
+                              ? "pointer-events-none opacity-50"
+                              : "cursor-pointer"
                           }
                         />
                       </PaginationItem>

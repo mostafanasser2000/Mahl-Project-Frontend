@@ -5,6 +5,7 @@ import { AR } from "@/lib/constants";
 interface SearchInputProps {
   value: string;
   onChange: (value: string) => void;
+  onKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void;
   placeholder?: string;
   className?: string;
 }
@@ -12,6 +13,7 @@ interface SearchInputProps {
 export function SearchInput({
   value,
   onChange,
+  onKeyDown,
   placeholder = AR.common.search,
   className,
 }: SearchInputProps) {
@@ -23,6 +25,7 @@ export function SearchInput({
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        onKeyDown={onKeyDown}
         className="pr-9"
       />
     </div>

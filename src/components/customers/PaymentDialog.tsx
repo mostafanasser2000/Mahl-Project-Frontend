@@ -41,14 +41,14 @@ export function PaymentDialog({
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>(
-    initialCustomer?.id || ""
+    initialCustomer?.id ? String(initialCustomer.id) : ""
   );
 
   const addPayment = useAddPayment();
 
   // Get the selected customer
   const customer = customers
-    ? customers.find((c) => c.id === selectedCustomerId)
+    ? customers.find((c) => String(c.id) === selectedCustomerId)
     : initialCustomer;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -96,7 +96,7 @@ export function PaymentDialog({
               </SelectTrigger>
               <SelectContent>
                 {customers.map((c) => (
-                  <SelectItem key={c.id} value={c.id}>
+                  <SelectItem key={c.id} value={String(c.id)}>
                     <div className="flex items-center justify-between w-full gap-4">
                       <span>{c.name}</span>
                       <span className="text-debt text-sm">

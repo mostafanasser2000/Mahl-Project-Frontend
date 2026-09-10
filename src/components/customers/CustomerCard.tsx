@@ -25,7 +25,12 @@ export function CustomerCard({ customer, onClick, index }: CustomerCardProps) {
               {customer.name.charAt(0)}
             </div>
             <div>
-              <h3 className="font-semibold">{customer.name}</h3>
+              <div className="flex items-center gap-2">
+                <h3 className="font-semibold">{customer.name}</h3>
+                <span className="font-mono text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
+                  {customer.id}
+                </span>
+              </div>
               {customer.phone && (
                 <p className="flex items-center gap-1 text-sm text-muted-foreground mt-0.5">
                   <Phone className="h-3 w-3" />
