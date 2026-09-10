@@ -76,9 +76,6 @@ export function CustomerTable({
                 </TableCell>
                 <TableCell>
                   <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-primary text-sm font-bold">
-                      {customer.name.charAt(0)}
-                    </div>
                     <span className="font-medium">{customer.name}</span>
                   </div>
                 </TableCell>

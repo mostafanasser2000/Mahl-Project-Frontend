@@ -228,7 +228,7 @@ export function InvoiceDetailDialog({
           <div className="grid grid-cols-2 gap-4 rounded-lg bg-muted/50 p-4">
             <div>
               <p className="text-sm text-muted-foreground">رقم الفاتورة</p>
-              <p className="font-mono font-semibold">#{activeInvoice.id}</p>
+              <p className="font-mono font-semibold">{activeInvoice.id}</p>
             </div>
             <div>
               <p className="text-sm text-muted-foreground">التاريخ والوقت</p>
