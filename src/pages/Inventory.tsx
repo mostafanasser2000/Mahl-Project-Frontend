@@ -53,14 +53,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
+import { TablePagination } from "@/components/shared/TablePagination";
 import { ProductDialog } from "@/components/products/ProductDialog";
 import { ProductDetailDialog } from "@/components/products/ProductDetailDialog";
 import { CategoryManager } from "@/components/products/CategoryManager";
@@ -76,7 +69,6 @@ import {
 import { useProductSalesStats } from "@/hooks/useProductStats";
 import { useAuth } from "@/hooks/useAuth";
 
-const ITEMS_PER_PAGE = 10;
 const LOW_STOCK_THRESHOLD = 5;
 const PINNED_CATEGORIES = 5;
 
@@ -262,6 +254,7 @@ export default function Inventory() {
   const [categoryFilter, setCategoryFilter] = useState<number | string>("all");
   const [stockFilter, setStockFilter] = useState<StockFilter>("all");
   const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [viewingProduct, setViewingProduct] = useState<Product | null>(null);
@@ -332,10 +325,11 @@ export default function Inventory() {
   }, [products, search, categoryFilter, stockFilter, productSalesMap]);
 
   // Pagination
-  const totalPages = Math.ceil(filteredProducts.length / ITEMS_PER_PAGE);
+  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / pageSize));
+  const safeCurrentPage = Math.min(Math.max(1, currentPage), totalPages);
   const paginatedProducts = filteredProducts.slice(
-    (currentPage - 1) * ITEMS_PER_PAGE,
-    currentPage * ITEMS_PER_PAGE,
+    (safeCurrentPage - 1) * pageSize,
+    safeCurrentPage * pageSize,
   );
 
   // Reset page when filters change
@@ -743,45 +737,18 @@ export default function Inventory() {
       )}
 
       {/* Pagination */}
-      {totalPages > 1 && (
-        <Pagination>
-          <PaginationContent>
-            <PaginationItem>
-              <PaginationPrevious
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                className={
-                  currentPage === 1
-                    ? "pointer-events-none opacity-50"
-                    : "cursor-pointer"
-                }
-              />
-            </PaginationItem>
-            {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-              <PaginationItem key={page}>
-                <PaginationLink
-                  onClick={() => setCurrentPage(page)}
-                  isActive={currentPage === page}
-                  className="cursor-pointer"
-                >
-                  {page}
-                </PaginationLink>
-              </PaginationItem>
-            ))}
-            <PaginationItem>
-              <PaginationNext
-                onClick={() =>
-                  setCurrentPage((p) => Math.min(totalPages, p + 1))
-                }
-                className={
-                  currentPage === totalPages
-                    ? "pointer-events-none opacity-50"
-                    : "cursor-pointer"
-                }
-              />
-            </PaginationItem>
-          </PaginationContent>
-        </Pagination>
-      )}
+      <TablePagination
+        currentPage={safeCurrentPage}
+        totalPages={totalPages}
+        pageSize={pageSize}
+        totalItems={filteredProducts.length}
+        onPageChange={setCurrentPage}
+        onPageSizeChange={(newSize) => {
+          setPageSize(newSize);
+          setCurrentPage(1);
+        }}
+        itemLabel="منتج"
+      />
 
       {/* Add/Edit Product Dialog */}
       <ProductDialog

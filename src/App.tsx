@@ -15,6 +15,7 @@ const Index = lazy(() => import("./pages/Index"));
 const Inventory = lazy(() => import("./pages/Inventory"));
 const POS = lazy(() => import("./pages/POS"));
 const Invoices = lazy(() => import("./pages/Invoices"));
+const Revenue = lazy(() => import("./pages/Revenue"));
 const Customers = lazy(() => import("./pages/Customers"));
 const CustomerDetails = lazy(() => import("./pages/CustomerDetails"));
 const Orders = lazy(() => import("./pages/Orders"));
@@ -118,11 +119,21 @@ function AppRoutes() {
         }
       />
       <Route
-        path="/revenue"
+        path="/invoices"
         element={
           <ProtectedRoute>
             <AppLayout>
               <Invoices />
+            </AppLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/revenue"
+        element={
+          <ProtectedRoute>
+            <AppLayout>
+              <Revenue />
             </AppLayout>
           </ProtectedRoute>
         }

@@ -23,14 +23,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useInstallmentConfigs } from "@/hooks/useInstallmentConfigs";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
+import { TablePagination } from "@/components/shared/TablePagination";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -62,14 +55,13 @@ import {
 } from "@/hooks/useCustomers";
 import { cn } from "@/lib/utils";
 
-const ITEMS_PER_PAGE = 10;
-
 export default function CustomerDetails() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [customerDialogOpen, setCustomerDialogOpen] = useState(false);
   const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [selectedInvoice, setSelectedInvoice] = useState<any | null>(null);
 
   // Queries
@@ -86,10 +78,11 @@ export default function CustomerDetails() {
   const addTransaction = useAddTransaction();
 
   // Pagination
-  const totalPages = Math.ceil(transactions.length / ITEMS_PER_PAGE);
+  const totalPages = Math.max(1, Math.ceil(transactions.length / pageSize));
+  const safeCurrentPage = Math.min(Math.max(1, currentPage), totalPages);
   const paginatedTransactions = transactions.slice(
-    (currentPage - 1) * ITEMS_PER_PAGE,
-    currentPage * ITEMS_PER_PAGE,
+    (safeCurrentPage - 1) * pageSize,
+    safeCurrentPage * pageSize,
   );
 
   const handleUpdateCustomer = (
@@ -111,13 +104,18 @@ export default function CustomerDetails() {
     });
   };
 
-  const handleAddPayment = (amount: number, note?: string) => {
+  const handleAddPayment = (
+    amount: number,
+    note?: string,
+    paymentMethod?: string,
+  ) => {
     if (!customer) return;
     addTransaction.mutate(
       {
         customer_id: customer.id,
         amount,
         type: "payment_installment",
+        payment_method: paymentMethod || "cash",
         note,
       },
       {
@@ -379,6 +377,7 @@ export default function CustomerDetails() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>النوع</TableHead>
+                      <TableHead>طريقة الدفع</TableHead>
                       <TableHead>المبلغ</TableHead>
                       <TableHead>الملاحظات</TableHead>
                       <TableHead>بواسطة</TableHead>
@@ -412,7 +411,7 @@ export default function CustomerDetails() {
                                   <ArrowDownRight className="h-4 w-4" />
                                 )}
                               </div>
-                              <span className="text-sm">
+                              <span className="text-sm font-medium">
                                 {isPurchase
                                   ? AR.customers.transactionType.purchase
                                   : isReturn
@@ -420,6 +419,31 @@ export default function CustomerDetails() {
                                     : AR.customers.transactionType.payment}
                               </span>
                             </div>
+                          </TableCell>
+                          <TableCell>
+                            {!isPurchase && !isReturn ? (
+                              <Badge
+                                variant="outline"
+                                className={cn(
+                                  "font-normal text-xs",
+                                  tx.payment_method === "wallet"
+                                    ? "border-purple-200 bg-purple-50 text-purple-700 dark:border-purple-800 dark:bg-purple-950/30 dark:text-purple-300"
+                                    : tx.payment_method === "instapay"
+                                      ? "border-pink-200 bg-pink-50 text-pink-700 dark:border-pink-800 dark:bg-pink-950/30 dark:text-pink-300"
+                                      : "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-300",
+                                )}
+                              >
+                                {tx.payment_method === "wallet"
+                                  ? "محفظة"
+                                  : tx.payment_method === "instapay"
+                                    ? "انستا باى"
+                                    : "كاش"}
+                              </Badge>
+                            ) : isPurchase ? (
+                              <span className="text-xs text-muted-foreground">آجل</span>
+                            ) : (
+                              <span className="text-xs text-muted-foreground">مرتجع</span>
+                            )}
                           </TableCell>
                           <TableCell>
                             <span
@@ -475,51 +499,18 @@ export default function CustomerDetails() {
               </div>
 
               {/* Pagination */}
-              {totalPages > 1 && (
-                <div className="mt-4 flex justify-center">
-                  <Pagination>
-                    <PaginationContent>
-                      <PaginationItem>
-                        <PaginationPrevious
-                          onClick={() =>
-                            setCurrentPage((p) => Math.max(1, p - 1))
-                          }
-                          className={
-                            currentPage === 1
-                              ? "pointer-events-none opacity-50"
-                              : "cursor-pointer"
-                          }
-                        />
-                      </PaginationItem>
-                      {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-                        (page) => (
-                          <PaginationItem key={page}>
-                            <PaginationLink
-                              onClick={() => setCurrentPage(page)}
-                              isActive={currentPage === page}
-                              className="cursor-pointer"
-                            >
-                              {page}
-                            </PaginationLink>
-                          </PaginationItem>
-                        ),
-                      )}
-                      <PaginationItem>
-                        <PaginationNext
-                          onClick={() =>
-                            setCurrentPage((p) => Math.min(totalPages, p + 1))
-                          }
-                          className={
-                            currentPage === totalPages
-                              ? "pointer-events-none opacity-50"
-                              : "cursor-pointer"
-                          }
-                        />
-                      </PaginationItem>
-                    </PaginationContent>
-                  </Pagination>
-                </div>
-              )}
+              <TablePagination
+                currentPage={safeCurrentPage}
+                totalPages={totalPages}
+                pageSize={pageSize}
+                totalItems={transactions.length}
+                onPageChange={setCurrentPage}
+                onPageSizeChange={(newSize) => {
+                  setPageSize(newSize);
+                  setCurrentPage(1);
+                }}
+                itemLabel="معاملة"
+              />
             </>
           )}
         </CardContent>

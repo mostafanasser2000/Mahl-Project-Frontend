@@ -11,6 +11,7 @@ import {
   Store,
   UserCog,
   Receipt,
+  FileText,
   ClipboardList,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -29,6 +30,7 @@ const navItems: NavItem[] = [
   { title: AR.nav.dashboard, icon: LayoutDashboard, path: "/" },
   { title: AR.nav.inventory, icon: Package, path: "/inventory" },
   { title: AR.nav.pos, icon: ShoppingCart, path: "/pos" },
+  { title: "الفواتير", icon: FileText, path: "/invoices" },
   { title: "الإيرادات", icon: Receipt, path: "/revenue" },
   { title: AR.nav.customers, icon: Users, path: "/customers" },
   { title: "الطلبات", icon: ClipboardList, path: "/orders" },

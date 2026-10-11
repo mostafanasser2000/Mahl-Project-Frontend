@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { AR, formatCurrency } from "@/lib/constants";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,22 +11,17 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Customer, useAddPayment } from "@/hooks/useCustomers";
-import { Loader2 } from "lucide-react";
+import { CustomerSearchSelect } from "@/components/customers/CustomerSearchSelect";
+import { Customer, useAddPayment, PaymentMethod } from "@/hooks/useCustomers";
+import { Loader2, Banknote, Wallet, Smartphone } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface PaymentDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   customer?: Customer | null;
   customers?: Customer[];
-  onSave?: (amount: number, note?: string) => void;
+  onSave?: (amount: number, note?: string, paymentMethod?: PaymentMethod | string) => void;
   isLoading?: boolean;
 }
 
@@ -40,9 +35,25 @@ export function PaymentDialog({
 }: PaymentDialogProps) {
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>(
     initialCustomer?.id ? String(initialCustomer.id) : ""
   );
+
+  // Sync selection and reset inputs when dialog opens
+  useEffect(() => {
+    if (open) {
+      setAmount("");
+      setNote("");
+      setPaymentMethod("cash");
+      if (initialCustomer?.id) {
+        setSelectedCustomerId(String(initialCustomer.id));
+      } else if (customers && customers.length > 0) {
+        setSelectedCustomerId(String(customers[0].id));
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   const addPayment = useAddPayment();
 
@@ -57,18 +68,20 @@ export function PaymentDialog({
     if (isNaN(numAmount) || numAmount <= 0 || !customer) return;
 
     if (onSave) {
-      onSave(numAmount, note.trim() || undefined);
+      onSave(numAmount, note.trim() || undefined, paymentMethod);
     } else {
       await addPayment.mutateAsync({
         customerId: customer.id,
         amount: numAmount,
         note: note.trim() || undefined,
+        paymentMethod,
       });
       onOpenChange(false);
     }
     
     setAmount("");
     setNote("");
+    setPaymentMethod("cash");
   };
 
   const maxPayment = customer?.total_debt || 0;
@@ -83,30 +96,16 @@ export function PaymentDialog({
           <DialogTitle>{AR.customers.addPayment}</DialogTitle>
         </DialogHeader>
 
-        {/* Customer Selector (if multiple customers provided) */}
+        {/* Searchable Customer Selector (if multiple customers provided) */}
         {customers && customers.length > 0 && (
           <div className="space-y-2">
             <Label>اختر العميل</Label>
-            <Select
+            <CustomerSearchSelect
+              customers={customers}
               value={selectedCustomerId}
               onValueChange={setSelectedCustomerId}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="اختر عميل لدفع القسط" />
-              </SelectTrigger>
-              <SelectContent>
-                {customers.map((c) => (
-                  <SelectItem key={c.id} value={String(c.id)}>
-                    <div className="flex items-center justify-between w-full gap-4">
-                      <span>{c.name}</span>
-                      <span className="text-debt text-sm">
-                        {formatCurrency(c.total_debt)}
-                      </span>
-                    </div>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              placeholder="ابحث بالاسم أو رقم الهاتف أو رقم العميل..."
+            />
           </div>
         )}
 
@@ -142,6 +141,54 @@ export function PaymentDialog({
                 المبلغ أكبر من الدين الحالي
               </p>
             )}
+          </div>
+
+          {/* Payment Method */}
+          <div className="space-y-2">
+            <Label>طريقة الدفع *</Label>
+            <div className="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                onClick={() => setPaymentMethod("cash")}
+                className={cn(
+                  "flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-lg border text-sm font-medium transition-all cursor-pointer",
+                  paymentMethod === "cash"
+                    ? "border-primary bg-primary/10 text-primary shadow-xs ring-1 ring-primary"
+                    : "border-input bg-background hover:bg-muted/60 text-muted-foreground",
+                )}
+              >
+                <Banknote className="h-4 w-4" />
+                <span>كاش</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setPaymentMethod("wallet")}
+                className={cn(
+                  "flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-lg border text-sm font-medium transition-all cursor-pointer",
+                  paymentMethod === "wallet"
+                    ? "border-primary bg-primary/10 text-primary shadow-xs ring-1 ring-primary"
+                    : "border-input bg-background hover:bg-muted/60 text-muted-foreground",
+                )}
+              >
+                <Wallet className="h-4 w-4" />
+                <span>محفظة</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setPaymentMethod("instapay")}
+                className={cn(
+                  "flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-lg border text-sm font-medium transition-all cursor-pointer",
+                  paymentMethod === "instapay"
+                    ? "border-primary bg-primary/10 text-primary shadow-xs ring-1 ring-primary"
+                    : "border-input bg-background hover:bg-muted/60 text-muted-foreground",
+                )}
+              >
+                <Smartphone className="h-4 w-4" />
+                <span>انستا باى</span>
+              </button>
+            </div>
           </div>
 
           <div className="space-y-2">

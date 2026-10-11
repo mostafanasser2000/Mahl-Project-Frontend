@@ -36,14 +36,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
+import { TablePagination } from "@/components/shared/TablePagination";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useExpenses, useDeleteExpense, Expense } from "@/hooks/useExpenses";
 import { ExpenseDialog } from "@/components/expenses/ExpenseDialog";
@@ -52,7 +45,6 @@ import { DateRangePicker } from "@/components/shared/DateRangePicker";
 import { cn } from "@/lib/utils";
 
 type FilterType = "all" | "purchase" | "other";
-const ITEMS_PER_PAGE = 10;
 
 export default function Expenses() {
   const [filterType, setFilterType] = useState<FilterType>("all");
@@ -62,6 +54,7 @@ export default function Expenses() {
   const [deleteId, setDeleteId] = useState<number | string | null>(null);
   const [expandedId, setExpandedId] = useState<number | string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
 
   const { data: expenses, isLoading } = useExpenses(
@@ -87,10 +80,12 @@ export default function Expenses() {
   }, [expenses]);
 
   // Pagination
-  const totalPages = Math.ceil((filteredExpenses?.length || 0) / ITEMS_PER_PAGE);
+  const totalExpensesCount = filteredExpenses?.length || 0;
+  const totalPages = Math.max(1, Math.ceil(totalExpensesCount / pageSize));
+  const safeCurrentPage = Math.min(Math.max(1, currentPage), totalPages);
   const paginatedExpenses = filteredExpenses?.slice(
-    (currentPage - 1) * ITEMS_PER_PAGE,
-    currentPage * ITEMS_PER_PAGE
+    (safeCurrentPage - 1) * pageSize,
+    safeCurrentPage * pageSize
   );
 
   const totalAmount =
@@ -233,49 +228,18 @@ export default function Expenses() {
           </div>
 
           {/* Pagination */}
-          {totalPages > 1 && (
-            <div className="mt-4 flex justify-center">
-              <Pagination>
-                <PaginationContent>
-                  <PaginationItem>
-                    <PaginationPrevious
-                      onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                      className={
-                        currentPage === 1
-                          ? "pointer-events-none opacity-50"
-                          : "cursor-pointer"
-                      }
-                    />
-                  </PaginationItem>
-                  {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-                    (page) => (
-                      <PaginationItem key={page}>
-                        <PaginationLink
-                          onClick={() => setCurrentPage(page)}
-                          isActive={currentPage === page}
-                          className="cursor-pointer"
-                        >
-                          {page}
-                        </PaginationLink>
-                      </PaginationItem>
-                    )
-                  )}
-                  <PaginationItem>
-                    <PaginationNext
-                      onClick={() =>
-                        setCurrentPage((p) => Math.min(totalPages, p + 1))
-                      }
-                      className={
-                        currentPage === totalPages
-                          ? "pointer-events-none opacity-50"
-                          : "cursor-pointer"
-                      }
-                    />
-                  </PaginationItem>
-                </PaginationContent>
-              </Pagination>
-            </div>
-          )}
+          <TablePagination
+            currentPage={safeCurrentPage}
+            totalPages={totalPages}
+            pageSize={pageSize}
+            totalItems={totalExpensesCount}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={(newSize) => {
+              setPageSize(newSize);
+              setCurrentPage(1);
+            }}
+            itemLabel="مصروف"
+          />
         </>
       ) : (
         <Card className="py-12">

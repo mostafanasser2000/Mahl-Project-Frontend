@@ -15,7 +15,26 @@ export interface CreateInvoiceData {
   customerName?: string;
   userId: number | string;
   downPayment?: number;
-  paymentStatus?: "paid" | "pending";
+  paymentMethod?: string;
+  payment_method?: string;
+  paymentStatus?: string;
+}
+
+export interface ConfirmDelayedPaymentArgs {
+  invoiceId: number | string;
+  paymentMethod?: string;
+}
+
+export interface PaymentRecord {
+  id: number;
+  customer_id: number;
+  customer_name: string;
+  amount: number;
+  payment_method: string;
+  note?: string | null;
+  reference_id?: string | null;
+  created_at: string;
+  user_name?: string | null;
 }
 
 export function useCreateInvoice() {
@@ -26,6 +45,7 @@ export function useCreateInvoice() {
       queryClient.invalidateQueries({ queryKey: ["products"] });
       queryClient.invalidateQueries({ queryKey: ["invoices"] });
       queryClient.invalidateQueries({ queryKey: ["invoices-history"] });
+      queryClient.invalidateQueries({ queryKey: ["invoices-payments"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
       queryClient.invalidateQueries({ queryKey: ["reports"] });
 
@@ -39,7 +59,7 @@ export function useCreateInvoice() {
 
       toast.success(
         variables.isCredit
-          ? "تم إنشاء فاتورة آجل بنجاح"
+          ? "تم إنشاء فاتورة آجلة بنجاح"
           : variables.paymentStatus === "pending"
             ? "تم تسجيل فاتورة كاش مؤجل بنجاح"
             : "تم إنشاء فاتورة نقدية بنجاح",
@@ -55,11 +75,16 @@ export function useCreateInvoice() {
 export function useConfirmDelayedPayment() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (invoiceId: number | string) =>
-      api.put(`/invoices/${invoiceId}/confirm-payment`),
+    mutationFn: (arg: number | string | ConfirmDelayedPaymentArgs) => {
+      const invoiceId = typeof arg === "object" ? arg.invoiceId : arg;
+      const paymentMethod = typeof arg === "object" ? arg.paymentMethod || "cash" : "cash";
+      return api.put(`/invoices/${invoiceId}/confirm-payment`, { paymentMethod });
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["invoices"] });
       queryClient.invalidateQueries({ queryKey: ["invoices-history"] });
+      queryClient.invalidateQueries({ queryKey: ["invoices-delayed-unpaid"] });
+      queryClient.invalidateQueries({ queryKey: ["invoices-payments"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
       queryClient.invalidateQueries({ queryKey: ["reports"] });
       toast.success("تم تأكيد دفع الفاتورة بنجاح");

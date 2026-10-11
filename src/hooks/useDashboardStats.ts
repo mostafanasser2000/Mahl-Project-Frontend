@@ -7,6 +7,7 @@ export interface DashboardStats {
   netProfit: number;
   totalDebt: number;
   invoicesCount: number;
+  actualCashCollected?: number;
 }
 
 export interface RecentInvoice {

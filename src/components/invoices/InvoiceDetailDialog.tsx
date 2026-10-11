@@ -20,9 +20,15 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
 import { Printer, RefreshCw, Undo2, AlertCircle } from "lucide-react";
-import { formatCurrency, formatDate, formatTime } from "@/lib/constants";
+import {
+  formatCurrency,
+  formatDate,
+  formatTime,
+  formatInvoiceNumber,
+} from "@/lib/constants";
 import { printInvoice } from "@/lib/printInvoice";
 import { useCreateReturn } from "@/hooks/useInvoices";
+import { cn } from "@/lib/utils";
 
 export interface ReturnItem {
   id: number | string;
@@ -57,6 +63,7 @@ export interface Invoice {
   customer_name: string | null;
   down_payment?: number;
   payment_status?: string;
+  payment_method?: string | null;
   returns?: ReturnTransaction[];
   invoice_items: InvoiceItem[];
 }
@@ -183,7 +190,7 @@ export function InvoiceDetailDialog({
       >
         <DialogHeader className="flex flex-row items-center justify-between p-6 pb-4 border-b shrink-0 bg-background z-10">
           <DialogTitle className="flex items-center gap-3">
-            <span>تفاصيل الفاتورة</span>
+            <span>تفاصيل الفاتورة ({formatInvoiceNumber(activeInvoice.id)})</span>
             <Badge
               variant={activeInvoice.is_credit ? "destructive" : "default"}
             >
@@ -193,6 +200,26 @@ export function InvoiceDetailDialog({
                   ? "كاش مؤجل"
                   : "نقدي"}
             </Badge>
+            {!activeInvoice.is_credit &&
+              activeInvoice.payment_status !== "pending" && (
+                <Badge
+                  variant="outline"
+                  className={cn(
+                    "text-xs font-normal",
+                    activeInvoice.payment_method === "wallet"
+                      ? "border-purple-200 bg-purple-50 text-purple-700 dark:border-purple-800 dark:bg-purple-950/30 dark:text-purple-300"
+                      : activeInvoice.payment_method === "instapay"
+                        ? "border-pink-200 bg-pink-50 text-pink-700 dark:border-pink-800 dark:bg-pink-950/30 dark:text-pink-300"
+                        : "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-300",
+                  )}
+                >
+                  {activeInvoice.payment_method === "wallet"
+                    ? "محفظة"
+                    : activeInvoice.payment_method === "instapay"
+                      ? "انستا باى"
+                      : "كاش"}
+                </Badge>
+              )}
             {activeInvoice.payment_status === "pending" && (
               <Badge variant="outline" className="text-warning border-warning">
                 غير مدفوع
@@ -228,7 +255,7 @@ export function InvoiceDetailDialog({
           <div className="grid grid-cols-2 gap-4 rounded-lg bg-muted/50 p-4">
             <div>
               <p className="text-sm text-muted-foreground">رقم الفاتورة</p>
-              <p className="font-mono font-semibold">{activeInvoice.id}</p>
+              <p className="font-mono font-semibold text-primary">{formatInvoiceNumber(activeInvoice.id)}</p>
             </div>
             <div>
               <p className="text-sm text-muted-foreground">التاريخ والوقت</p>

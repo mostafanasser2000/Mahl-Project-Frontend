@@ -52,8 +52,8 @@ function fmtDateShort(dateStr: string) {
 export function printInvoice(invoice: Invoice) {
   const customerName = invoice.customer?.name || invoice.customer_name || "";
   const rawId = String(invoice.id || "");
-  const invoiceNumberStr =
-    rawId.startsWith("#") || rawId.startsWith("INV") ? rawId : `#${rawId}`;
+  const numericId = rawId.replace(/[^0-9]/g, "");
+  const invoiceNumberStr = `INV-${numericId.padStart(4, "0")}`;
 
   // Map returned quantities by product_id and product_name
   const returnedByProductId = new Map<number | string, number>();

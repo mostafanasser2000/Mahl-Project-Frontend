@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useProducts, useCategories, Product, Category } from "@/hooks/useProducts";
-import { useCustomers } from "@/hooks/useCustomers";
+import { useCustomers, PaymentMethod } from "@/hooks/useCustomers";
 import { useCreateInvoice, CartItem } from "@/hooks/useInvoices";
 import { useAuth } from "@/hooks/useAuth";
 import { ProductSearch } from "@/components/pos/ProductSearch";
@@ -29,6 +29,8 @@ export default function POS() {
   const [customerName, setCustomerName] = useState<string>("");
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
   const [downPayment, setDownPayment] = useState<number>(0);
+  const [downPaymentMethod, setDownPaymentMethod] = useState<PaymentMethod>("cash");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
   const [delayedCash, setDelayedCash] = useState<boolean>(false);
 
   const { user } = useAuth();
@@ -77,7 +79,7 @@ export default function POS() {
           return { ...item, quantity: newQty };
         })
         .filter((item) => item.quantity > 0)
-    );
+      );
   };
 
   const removeFromCart = (productId: number | string) => {
@@ -89,6 +91,8 @@ export default function POS() {
     setSelectedCustomer("cash");
     setCustomerName("");
     setDownPayment(0);
+    setDownPaymentMethod("cash");
+    setPaymentMethod("cash");
     setDelayedCash(false);
   };
 
@@ -121,7 +125,8 @@ export default function POS() {
         customerName: resolvedCustomerName,
         userId: user.id,
         downPayment: isCredit ? downPayment : 0,
-        paymentStatus: isCredit ? "paid" : (delayedCash ? "pending" : "paid"),
+        paymentMethod: isCredit ? downPaymentMethod : paymentMethod,
+        paymentStatus: isCredit ? "paid" : (delayedCash ? "pending" : `paid:${paymentMethod}`),
       },
       {
         onSuccess: () => {
@@ -233,6 +238,10 @@ export default function POS() {
             isCheckoutPending={createInvoice.isPending}
             downPayment={downPayment}
             onDownPaymentChange={setDownPayment}
+            downPaymentMethod={downPaymentMethod}
+            onDownPaymentMethodChange={setDownPaymentMethod}
+            paymentMethod={paymentMethod}
+            onPaymentMethodChange={setPaymentMethod}
             delayedCash={delayedCash}
             onDelayedCashChange={setDelayedCash}
           />
@@ -241,13 +250,13 @@ export default function POS() {
 
       {/* Confirmation / Invoice Preview Dialog */}
       <Dialog open={confirmDialogOpen} onOpenChange={setConfirmDialogOpen}>
-        <DialogContent className="max-w-lg p-0 gap-0 overflow-hidden">
+        <DialogContent className="max-w-lg p-0 gap-0 overflow-hidden text-right" dir="rtl">
           {/* Header */}
-          <DialogHeader className="px-5 pt-5 pb-3 border-b">
+          <DialogHeader className="px-5 pt-5 pb-3 border-b text-right">
             <DialogTitle className="flex items-center gap-2 text-base">
               <span>معاينة الفاتورة</span>
               <Badge variant={isCredit ? "destructive" : "default"} className="text-xs">
-                {isCredit ? "آجل" : "نقدي"}
+                {isCredit ? "آجل" : delayedCash ? "كاش مؤجل" : "نقدي"}
               </Badge>
             </DialogTitle>
           </DialogHeader>
@@ -294,6 +303,101 @@ export default function POS() {
             </div>
           </div>
 
+          {/* Payment Method Selector in Preview */}
+          {!isCredit && !delayedCash && (
+            <div className="flex items-center justify-between px-5 py-2.5 bg-muted/20 border-b">
+              <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
+                <Banknote className="h-4 w-4 text-primary" />
+                طريقة الدفع:
+              </span>
+              <div className="flex gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod("cash")}
+                  className={cn(
+                    "px-3 py-1 rounded text-xs font-medium border cursor-pointer transition-all",
+                    paymentMethod === "cash"
+                      ? "bg-primary text-primary-foreground border-primary font-bold shadow-xs"
+                      : "bg-background text-muted-foreground border-input hover:bg-muted"
+                  )}
+                >
+                  كاش
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod("wallet")}
+                  className={cn(
+                    "px-3 py-1 rounded text-xs font-medium border cursor-pointer transition-all",
+                    paymentMethod === "wallet"
+                      ? "bg-primary text-primary-foreground border-primary font-bold shadow-xs"
+                      : "bg-background text-muted-foreground border-input hover:bg-muted"
+                  )}
+                >
+                  محفظة
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod("instapay")}
+                  className={cn(
+                    "px-3 py-1 rounded text-xs font-medium border cursor-pointer transition-all",
+                    paymentMethod === "instapay"
+                      ? "bg-primary text-primary-foreground border-primary font-bold shadow-xs"
+                      : "bg-background text-muted-foreground border-input hover:bg-muted"
+                  )}
+                >
+                  انستا باى
+                </button>
+              </div>
+            </div>
+          )}
+
+          {isCredit && downPayment > 0 && (
+            <div className="flex items-center justify-between px-5 py-2.5 bg-muted/20 border-b">
+              <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
+                <Banknote className="h-4 w-4 text-primary" />
+                طريقة دفع المقدم:
+              </span>
+              <div className="flex gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setDownPaymentMethod("cash")}
+                  className={cn(
+                    "px-3 py-1 rounded text-xs font-medium border cursor-pointer transition-all",
+                    downPaymentMethod === "cash"
+                      ? "bg-primary text-primary-foreground border-primary font-bold shadow-xs"
+                      : "bg-background text-muted-foreground border-input hover:bg-muted"
+                  )}
+                >
+                  كاش
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDownPaymentMethod("wallet")}
+                  className={cn(
+                    "px-3 py-1 rounded text-xs font-medium border cursor-pointer transition-all",
+                    downPaymentMethod === "wallet"
+                      ? "bg-primary text-primary-foreground border-primary font-bold shadow-xs"
+                      : "bg-background text-muted-foreground border-input hover:bg-muted"
+                  )}
+                >
+                  محفظة
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDownPaymentMethod("instapay")}
+                  className={cn(
+                    "px-3 py-1 rounded text-xs font-medium border cursor-pointer transition-all",
+                    downPaymentMethod === "instapay"
+                      ? "bg-primary text-primary-foreground border-primary font-bold shadow-xs"
+                      : "bg-background text-muted-foreground border-input hover:bg-muted"
+                  )}
+                >
+                  انستا باى
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Items table */}
           <ScrollArea className="max-h-[38vh]">
             <div className="px-5 py-3">
@@ -331,9 +435,19 @@ export default function POS() {
 
           {/* Grand total */}
           <div className="px-5 py-3 space-y-2 border-t">
+            {!isCredit && !delayedCash && (
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">طريقة الدفع</span>
+                <Badge variant="outline" className="font-semibold text-xs">
+                  {paymentMethod === "wallet" ? "محفظة" : paymentMethod === "instapay" ? "انستا باى" : "كاش"}
+                </Badge>
+              </div>
+            )}
             {isCredit && downPayment > 0 && (
               <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">المقدم المدفوع</span>
+                <span className="text-muted-foreground">
+                  المقدم المدفوع ({downPaymentMethod === "wallet" ? "محفظة" : downPaymentMethod === "instapay" ? "انستا باى" : "كاش"})
+                </span>
                 <span className="text-success font-semibold">-{formatCurrency(downPayment)}</span>
               </div>
             )}

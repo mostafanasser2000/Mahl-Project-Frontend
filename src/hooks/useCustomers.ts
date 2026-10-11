@@ -12,11 +12,26 @@ export interface Customer {
   updated_at: string;
 }
 
+export type PaymentMethod = "cash" | "wallet" | "instapay";
+
+export const PAYMENT_METHODS: { value: PaymentMethod; label: string }[] = [
+  { value: "cash", label: "كاش" },
+  { value: "wallet", label: "محفظة" },
+  { value: "instapay", label: "انستا باى" },
+];
+
+export const PAYMENT_METHOD_LABELS: Record<string, string> = {
+  cash: "كاش",
+  wallet: "محفظة",
+  instapay: "انستا باى",
+};
+
 export interface CustomerTransaction {
   id: number;
   customer_id: number;
   amount: number;
   type: "purchase_on_credit" | "payment_installment" | "return_refund";
+  payment_method?: PaymentMethod | string | null;
   note: string | null;
   reference_id: string | null;
   invoice_id?: number | string | null;
@@ -42,6 +57,7 @@ export interface CreateTransactionData {
   customer_id: number | string;
   amount: number;
   type: "purchase_on_credit" | "payment_installment";
+  payment_method?: PaymentMethod | string;
   note?: string;
   reference_id?: string;
 }
@@ -165,6 +181,7 @@ export function useAddTransaction() {
       api.post(`/customers/${data.customer_id}/transactions`, {
         amount: data.amount,
         type: data.type,
+        payment_method: data.payment_method || "cash",
         note: data.note?.trim() || null,
         reference_id: data.reference_id || null,
       }),
@@ -199,15 +216,18 @@ export function useAddPayment() {
       customerId,
       amount,
       note,
+      paymentMethod = "cash",
     }: {
       customerId: number | string;
       amount: number;
       note?: string;
+      paymentMethod?: PaymentMethod | string;
     }) =>
       addTransaction.mutateAsync({
         customer_id: customerId,
         amount,
         type: "payment_installment",
+        payment_method: paymentMethod,
         note,
       }),
   });

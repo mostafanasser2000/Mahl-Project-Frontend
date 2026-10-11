@@ -1,4 +1,4 @@
-import { Plus, Minus, Trash2, ShoppingCart, Loader2, CreditCard, Banknote } from "lucide-react";
+import { Plus, Minus, Trash2, ShoppingCart, Loader2, CreditCard, Banknote, Wallet, Smartphone } from "lucide-react";
 import { AR, formatCurrency } from "@/lib/constants";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,8 +8,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { CartItem } from "@/hooks/useInvoices";
-import { Customer } from "@/hooks/useCustomers";
+import { Customer, PaymentMethod } from "@/hooks/useCustomers";
 import { CustomerCombobox } from "./CustomerCombobox";
+import { cn } from "@/lib/utils";
 
 interface CartSectionProps {
   cart: CartItem[];
@@ -25,6 +26,10 @@ interface CartSectionProps {
   isCheckoutPending: boolean;
   downPayment: number;
   onDownPaymentChange: (value: number) => void;
+  downPaymentMethod?: PaymentMethod;
+  onDownPaymentMethodChange?: (value: PaymentMethod) => void;
+  paymentMethod?: PaymentMethod;
+  onPaymentMethodChange?: (value: PaymentMethod) => void;
   delayedCash: boolean;
   onDelayedCashChange: (value: boolean) => void;
 }
@@ -43,6 +48,10 @@ export function CartSection({
   isCheckoutPending,
   downPayment,
   onDownPaymentChange,
+  downPaymentMethod = "cash",
+  onDownPaymentMethodChange,
+  paymentMethod = "cash",
+  onPaymentMethodChange,
   delayedCash,
   onDelayedCashChange,
 }: CartSectionProps) {
@@ -176,22 +185,126 @@ export function CartSection({
                     placeholder="0.00"
                   />
                 </div>
+
+                {onDownPaymentMethodChange && (
+                  <div className="space-y-1.5">
+                    <Label className="text-right block text-xs font-semibold text-muted-foreground">
+                      طريقة دفع المقدم
+                    </Label>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => onDownPaymentMethodChange("cash")}
+                        className={cn(
+                          "flex items-center justify-center gap-1 p-1.5 rounded-md border text-xs font-medium transition-all cursor-pointer",
+                          downPaymentMethod === "cash"
+                            ? "border-primary bg-primary/10 text-primary shadow-xs ring-1 ring-primary font-bold"
+                            : "border-input bg-background hover:bg-muted/60 text-muted-foreground",
+                        )}
+                      >
+                        <Banknote className="h-3.5 w-3.5" />
+                        <span>كاش</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => onDownPaymentMethodChange("wallet")}
+                        className={cn(
+                          "flex items-center justify-center gap-1 p-1.5 rounded-md border text-xs font-medium transition-all cursor-pointer",
+                          downPaymentMethod === "wallet"
+                            ? "border-primary bg-primary/10 text-primary shadow-xs ring-1 ring-primary font-bold"
+                            : "border-input bg-background hover:bg-muted/60 text-muted-foreground",
+                        )}
+                      >
+                        <Wallet className="h-3.5 w-3.5" />
+                        <span>محفظة</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => onDownPaymentMethodChange("instapay")}
+                        className={cn(
+                          "flex items-center justify-center gap-1 p-1.5 rounded-md border text-xs font-medium transition-all cursor-pointer",
+                          downPaymentMethod === "instapay"
+                            ? "border-primary bg-primary/10 text-primary shadow-xs ring-1 ring-primary font-bold"
+                            : "border-input bg-background hover:bg-muted/60 text-muted-foreground",
+                        )}
+                      >
+                        <Smartphone className="h-3.5 w-3.5" />
+                        <span>انستا باى</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             ) : (
-              <div className="flex items-center justify-between rounded-lg border p-3">
-                <div className="space-y-0.5 text-right" dir="rtl">
-                  <Label htmlFor="delayed-cash" className="text-sm font-semibold">
-                    كاش مؤجل (الدفع لاحقاً)
-                  </Label>
-                  <p className="text-[10px] text-muted-foreground">
-                    خصم البضاعة فوراً، وتأجيل تحصيل المال
-                  </p>
+              <div className="space-y-3">
+                <div className="flex items-center justify-between rounded-lg border p-3">
+                  <div className="space-y-0.5 text-right" dir="rtl">
+                    <Label htmlFor="delayed-cash" className="text-sm font-semibold">
+                      كاش مؤجل (الدفع لاحقاً)
+                    </Label>
+                    <p className="text-[10px] text-muted-foreground">
+                      خصم البضاعة فوراً، وتأجيل تحصيل المال
+                    </p>
+                  </div>
+                  <Switch
+                    id="delayed-cash"
+                    checked={delayedCash}
+                    onCheckedChange={onDelayedCashChange}
+                  />
                 </div>
-                <Switch
-                  id="delayed-cash"
-                  checked={delayedCash}
-                  onCheckedChange={onDelayedCashChange}
-                />
+
+                {!delayedCash && onPaymentMethodChange && (
+                  <div className="space-y-1.5">
+                    <Label className="text-right block text-xs font-semibold text-muted-foreground">
+                      طريقة الدفع
+                    </Label>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => onPaymentMethodChange("cash")}
+                        className={cn(
+                          "flex items-center justify-center gap-1 p-1.5 rounded-md border text-xs font-medium transition-all cursor-pointer",
+                          paymentMethod === "cash"
+                            ? "border-primary bg-primary/10 text-primary shadow-xs ring-1 ring-primary font-bold"
+                            : "border-input bg-background hover:bg-muted/60 text-muted-foreground",
+                        )}
+                      >
+                        <Banknote className="h-3.5 w-3.5" />
+                        <span>كاش</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => onPaymentMethodChange("wallet")}
+                        className={cn(
+                          "flex items-center justify-center gap-1 p-1.5 rounded-md border text-xs font-medium transition-all cursor-pointer",
+                          paymentMethod === "wallet"
+                            ? "border-primary bg-primary/10 text-primary shadow-xs ring-1 ring-primary font-bold"
+                            : "border-input bg-background hover:bg-muted/60 text-muted-foreground",
+                        )}
+                      >
+                        <Wallet className="h-3.5 w-3.5" />
+                        <span>محفظة</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => onPaymentMethodChange("instapay")}
+                        className={cn(
+                          "flex items-center justify-center gap-1 p-1.5 rounded-md border text-xs font-medium transition-all cursor-pointer",
+                          paymentMethod === "instapay"
+                            ? "border-primary bg-primary/10 text-primary shadow-xs ring-1 ring-primary font-bold"
+                            : "border-input bg-background hover:bg-muted/60 text-muted-foreground",
+                        )}
+                      >
+                        <Smartphone className="h-3.5 w-3.5" />
+                        <span>انستا باى</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
@@ -209,6 +322,14 @@ export function CartSection({
                   {isCredit ? "آجل (تقسيط)" : delayedCash ? "كاش مؤجل" : "نقدي"}
                 </Badge>
               </div>
+              {!isCredit && !delayedCash && (
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">طريقة الدفع</span>
+                  <Badge variant="outline" className="font-medium text-xs">
+                    {paymentMethod === "wallet" ? "محفظة" : paymentMethod === "instapay" ? "انستا باى" : "كاش"}
+                  </Badge>
+                </div>
+              )}
               {isCredit && (selectedCustomerData || customerName) && (
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">العميل</span>
@@ -217,7 +338,9 @@ export function CartSection({
               )}
               {isCredit && downPayment > 0 && (
                 <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">المقدم المدفوع</span>
+                  <span className="text-muted-foreground">
+                    المقدم المدفوع ({downPaymentMethod === "wallet" ? "محفظة" : downPaymentMethod === "instapay" ? "انستا باى" : "كاش"})
+                  </span>
                   <span className="text-success font-semibold">-{formatCurrency(downPayment)}</span>
                 </div>
               )}

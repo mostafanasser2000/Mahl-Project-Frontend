@@ -103,7 +103,7 @@ export const AR = {
     lastTransaction: "آخر معاملة",
     ledger: "دفتر الحساب",
     addPayment: "إضافة دفعة",
-    paymentHistory: "سجل الدفعات",
+    paymentHistory: "سجل العمليات",
     purchaseHistory: "سجل المشتريات",
     transactionType: {
       purchase: "شراء بالآجل",
@@ -176,4 +176,22 @@ export const formatTime = (date: Date | string): string => {
     hour: "2-digit",
     minute: "2-digit",
   });
+};
+
+// Format invoice reference code (e.g. INV-0070)
+export const formatInvoiceNumber = (
+  id: number | string | undefined | null,
+): string => {
+  if (id === undefined || id === null || id === "") return "";
+  const numericId = String(id).replace(/[^0-9]/g, "");
+  return `INV-${numericId.padStart(4, "0")}`;
+};
+
+// Format receipt / revenue payment reference code (e.g. REC-0030)
+export const formatReceiptNumber = (
+  id: number | string | undefined | null,
+): string => {
+  if (id === undefined || id === null || id === "") return "";
+  const numericId = String(id).replace(/[^0-9]/g, "");
+  return `REC-${numericId.padStart(4, "0")}`;
 };
