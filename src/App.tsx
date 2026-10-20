@@ -23,6 +23,7 @@ const Reports = lazy(() => import("./pages/Reports"));
 const Expenses = lazy(() => import("./pages/Expenses"));
 const Users = lazy(() => import("./pages/Users"));
 const Settings = lazy(() => import("./pages/Settings"));
+const SystemHealth = lazy(() => import("./pages/SystemHealth"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient();
@@ -204,6 +205,16 @@ function AppRoutes() {
           <ProtectedRoute adminOnly>
             <AppLayout>
               <Users />
+            </AppLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/system-health"
+        element={
+          <ProtectedRoute>
+            <AppLayout>
+              <SystemHealth />
             </AppLayout>
           </ProtectedRoute>
         }
