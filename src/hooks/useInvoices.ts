@@ -48,13 +48,21 @@ export function useCreateInvoice() {
       queryClient.invalidateQueries({ queryKey: ["invoices-payments"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
       queryClient.invalidateQueries({ queryKey: ["reports"] });
+      queryClient.invalidateQueries({ queryKey: ["customers"] });
+      queryClient.invalidateQueries({ queryKey: ["overdue-customers"] });
 
-      if (variables.isCredit && variables.customerId) {
-        queryClient.invalidateQueries({ queryKey: ["customers"] });
+      if (variables.customerId) {
+        queryClient.invalidateQueries({ queryKey: ["customer"] });
         queryClient.invalidateQueries({
           queryKey: ["customer", variables.customerId],
         });
+        queryClient.invalidateQueries({
+          queryKey: ["customer", String(variables.customerId)],
+        });
         queryClient.invalidateQueries({ queryKey: ["customer-transactions"] });
+        queryClient.invalidateQueries({
+          queryKey: ["customer-transactions-with-user"],
+        });
       }
 
       toast.success(
@@ -87,6 +95,8 @@ export function useConfirmDelayedPayment() {
       queryClient.invalidateQueries({ queryKey: ["invoices-payments"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
       queryClient.invalidateQueries({ queryKey: ["reports"] });
+      queryClient.invalidateQueries({ queryKey: ["customers"] });
+      queryClient.invalidateQueries({ queryKey: ["overdue-customers"] });
       toast.success("تم تأكيد دفع الفاتورة بنجاح");
     },
     onError: (error: Error) => {
@@ -118,11 +128,12 @@ export function useCreateReturn() {
       queryClient.invalidateQueries({ queryKey: ["invoices"] });
       queryClient.invalidateQueries({ queryKey: ["invoices-history"] });
       queryClient.invalidateQueries({ queryKey: ["customers"] });
+      queryClient.invalidateQueries({ queryKey: ["customer"] });
       queryClient.invalidateQueries({ queryKey: ["customer-transactions"] });
       queryClient.invalidateQueries({
         queryKey: ["customer-transactions-with-user"],
       });
-      queryClient.invalidateQueries({ queryKey: ["customer"] });
+      queryClient.invalidateQueries({ queryKey: ["overdue-customers"] });
       queryClient.invalidateQueries({ queryKey: ["invoice-detail"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
       queryClient.invalidateQueries({ queryKey: ["reports"] });

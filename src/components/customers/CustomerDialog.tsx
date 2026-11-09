@@ -4,6 +4,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Dialog,
   DialogContent,
   DialogHeader,
@@ -31,6 +38,8 @@ export function CustomerDialog({
   const [phone, setPhone] = useState("");
   const [totalDebt, setTotalDebt] = useState<string>("0");
   const [monthlyInstallment, setMonthlyInstallment] = useState<string>("0");
+  const [ledgerType, setLedgerType] = useState<string>("الجديد");
+  const [ledgerPage, setLedgerPage] = useState<string>("");
 
   useEffect(() => {
     if (customer) {
@@ -38,11 +47,15 @@ export function CustomerDialog({
       setPhone(customer.phone || "");
       setTotalDebt(customer.total_debt.toString());
       setMonthlyInstallment(customer.monthly_installment?.toString() || "0");
+      setLedgerType(customer.ledger_type || "الجديد");
+      setLedgerPage(customer.ledger_page || "");
     } else {
       setName("");
       setPhone("");
       setTotalDebt("0");
       setMonthlyInstallment("0");
+      setLedgerType("الجديد");
+      setLedgerPage("");
     }
   }, [customer, open]);
 
@@ -55,6 +68,8 @@ export function CustomerDialog({
       phone: phone.trim() || undefined,
       total_debt: parseFloat(totalDebt) || 0,
       monthly_installment: parseFloat(monthlyInstallment) || 0,
+      ledger_type: ledgerType || "الجديد",
+      ledger_page: ledgerPage.trim() || undefined,
     });
   };
 
@@ -91,6 +106,33 @@ export function CustomerDialog({
               placeholder="05xxxxxxxx"
               dir="ltr"
             />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="ledgerType">نوع الدفتر</Label>
+              <Select value={ledgerType} onValueChange={setLedgerType}>
+                <SelectTrigger id="ledgerType">
+                  <SelectValue placeholder="اختر نوع الدفتر" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="الجديد">الجديد (الافتراضي)</SelectItem>
+                  <SelectItem value="القديم">القديم</SelectItem>
+                  <SelectItem value="الكبير">الكبير</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="ledgerPage">رقم الصفحة بالدفتر</Label>
+              <Input
+                id="ledgerPage"
+                value={ledgerPage}
+                onChange={(e) => setLedgerPage(e.target.value)}
+                placeholder="مثلاً: 45"
+                dir="auto"
+              />
+            </div>
           </div>
 
           <div className="space-y-2">

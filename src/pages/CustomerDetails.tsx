@@ -14,6 +14,7 @@ import {
   RefreshCw,
   Calendar,
   Eye,
+  BookOpen,
 } from "lucide-react";
 import { AR, formatCurrency, formatDate } from "@/lib/constants";
 import { InvoiceDetailDialog } from "@/components/invoices/InvoiceDetailDialog";
@@ -154,7 +155,7 @@ export default function CustomerDetails() {
       {/* Header with back button */}
       <PageHeader
         title={customer.name}
-        description={AR.customers.ledger}
+        description={`رقم العميل #${customer.id} • دفتر: ${customer.ledger_type || "الجديد"}${customer.ledger_page ? ` (صفحة ${customer.ledger_page})` : ""}`}
         actionsLeft={
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -215,10 +216,7 @@ export default function CustomerDetails() {
 
         return (
           <div
-            className={cn(
-              "grid gap-4 text-right",
-              customer.total_debt > 0 ? "md:grid-cols-4" : "md:grid-cols-3",
-            )}
+            className="grid gap-4 text-right grid-cols-1 sm:grid-cols-2 lg:grid-cols-4"
             dir="rtl"
           >
             <Card>
@@ -255,6 +253,28 @@ export default function CustomerDetails() {
                     )}
                   </div>
                 </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-primary/20 bg-primary/5">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium text-primary">
+                  الدفتر الورقي
+                </CardTitle>
+                <BookOpen className="h-4 w-4 text-primary" />
+              </CardHeader>
+              <CardContent className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <Badge variant="secondary" className="bg-primary/10 text-primary font-bold">
+                    دفتر: {customer.ledger_type || "الجديد"}
+                  </Badge>
+                </div>
+                <div className="text-lg font-bold text-foreground pt-1">
+                  {customer.ledger_page ? `صفحة ${customer.ledger_page}` : "الصفحة غير محددة"}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  رقم الصفحة في السجل اليدوي
+                </p>
               </CardContent>
             </Card>
 

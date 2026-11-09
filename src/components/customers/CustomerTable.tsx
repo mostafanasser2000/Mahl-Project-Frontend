@@ -61,7 +61,6 @@ export function CustomerTable({
               <TableHead>رقم الهاتف</TableHead>
               <TableHead>المبلغ المتبقي</TableHead>
               <TableHead>القسط الشهري</TableHead>
-              <TableHead>تاريخ الإنشاء</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -115,11 +114,6 @@ export function CustomerTable({
                   ) : (
                     <span className="text-muted-foreground">-</span>
                   )}
-                </TableCell>
-                <TableCell>
-                  <span className="text-sm text-muted-foreground">
-                    {formatDate(customer.created_at)}
-                  </span>
                 </TableCell>
               </TableRow>
             ))}

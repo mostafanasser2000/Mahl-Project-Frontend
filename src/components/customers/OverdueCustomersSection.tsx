@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Clock, AlertTriangle, MessageCircle, Phone } from "lucide-react";
-import { AR, formatCurrency } from "@/lib/constants";
+import { AR, formatCurrency, formatDate } from "@/lib/constants";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -195,7 +195,7 @@ export function OverdueCustomersSection({
                   <TableHead>رقم الهاتف</TableHead>
                   <TableHead>المبلغ المستحق</TableHead>
                   <TableHead>القسط الشهري</TableHead>
-                  <TableHead>أيام التأخير</TableHead>
+                  <TableHead>تاريخ آخر دفعة</TableHead>
                   <TableHead>الحالة</TableHead>
                 </TableRow>
               </TableHeader>
@@ -257,9 +257,15 @@ export function OverdueCustomersSection({
                       )}
                     </TableCell>
                     <TableCell onClick={() => onCustomerClick(customer)}>
-                      <span className="font-medium">
-                        {customer.days_overdue} يوم
-                      </span>
+                      {customer.last_payment_date ? (
+                        <span className="font-medium text-foreground">
+                          {formatDate(customer.last_payment_date)}
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground text-sm">
+                          لا توجد دفعات سابقة
+                        </span>
+                      )}
                     </TableCell>
                     <TableCell onClick={() => onCustomerClick(customer)}>
                       {getSeverityBadge(customer.days_overdue)}

@@ -8,6 +8,8 @@ export interface Customer {
   phone: string | null;
   total_debt: number;
   monthly_installment: number;
+  ledger_page?: string | null;
+  ledger_type?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -51,6 +53,8 @@ export interface CreateCustomerData {
   phone?: string;
   total_debt?: number;
   monthly_installment?: number;
+  ledger_page?: string | null;
+  ledger_type?: string | null;
 }
 
 export interface CreateTransactionData {
@@ -70,38 +74,41 @@ export function useCustomers() {
 }
 
 export function useCustomer(id: number | string | null) {
+  const normId = id ? String(id) : null;
   return useQuery({
-    queryKey: ["customer", id],
-    queryFn: () => (id ? api.get<Customer>(`/customers/${id}`) : null),
-    enabled: !!id,
+    queryKey: ["customer", normId],
+    queryFn: () => (normId ? api.get<Customer>(`/customers/${normId}`) : null),
+    enabled: !!normId,
   });
 }
 
 export function useCustomerTransactions(customerId: number | string | null) {
+  const normId = customerId ? String(customerId) : null;
   return useQuery({
-    queryKey: ["customer-transactions", customerId],
+    queryKey: ["customer-transactions", normId],
     queryFn: () =>
-      customerId
+      normId
         ? api.get<CustomerTransaction[]>(
-            `/customers/${customerId}/transactions`,
+            `/customers/${normId}/transactions`,
           )
         : [],
-    enabled: !!customerId,
+    enabled: !!normId,
   });
 }
 
 export function useCustomerTransactionsWithUser(
   customerId: number | string | null,
 ) {
+  const normId = customerId ? String(customerId) : null;
   return useQuery({
-    queryKey: ["customer-transactions-with-user", customerId],
+    queryKey: ["customer-transactions-with-user", normId],
     queryFn: () =>
-      customerId
+      normId
         ? api.get<CustomerTransactionWithUser[]>(
-            `/customers/${customerId}/transactions`,
+            `/customers/${normId}/transactions`,
           )
         : [],
-    enabled: !!customerId,
+    enabled: !!normId,
   });
 }
 
@@ -114,9 +121,13 @@ export function useCreateCustomer() {
         phone: data.phone?.trim() || null,
         total_debt: data.total_debt || 0,
         monthly_installment: data.monthly_installment || 0,
+        ledger_page: data.ledger_page ? data.ledger_page.trim() : null,
+        ledger_type: data.ledger_type ? data.ledger_type.trim() : "الجديد",
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["customers"] });
+      queryClient.invalidateQueries({ queryKey: ["overdue-customers"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
       toast.success("تم إضافة العميل بنجاح");
     },
     onError: (error: Error) => {
@@ -145,10 +156,23 @@ export function useUpdateCustomer() {
         ...(data.monthly_installment !== undefined
           ? { monthly_installment: data.monthly_installment }
           : {}),
+        ...(data.ledger_page !== undefined
+          ? { ledger_page: data.ledger_page ? data.ledger_page.trim() : null }
+          : {}),
+        ...(data.ledger_type !== undefined
+          ? { ledger_type: data.ledger_type ? data.ledger_type.trim() : "الجديد" }
+          : {}),
       }),
     onSuccess: (_, variables) => {
+      const cIdStr = String(variables.id);
+      const cIdNum = Number(variables.id);
       queryClient.invalidateQueries({ queryKey: ["customers"] });
+      queryClient.invalidateQueries({ queryKey: ["customer"] });
       queryClient.invalidateQueries({ queryKey: ["customer", variables.id] });
+      queryClient.invalidateQueries({ queryKey: ["customer", cIdStr] });
+      queryClient.invalidateQueries({ queryKey: ["customer", cIdNum] });
+      queryClient.invalidateQueries({ queryKey: ["overdue-customers"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
       toast.success("تم تحديث بيانات العميل بنجاح");
     },
     onError: (error: Error) => {
@@ -165,6 +189,9 @@ export function useDeleteCustomer() {
       api.delete<{ success: boolean }>(`/customers/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["customers"] });
+      queryClient.invalidateQueries({ queryKey: ["customer"] });
+      queryClient.invalidateQueries({ queryKey: ["overdue-customers"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
       toast.success("تم حذف العميل بنجاح");
     },
     onError: (error: Error) => {
@@ -186,16 +213,29 @@ export function useAddTransaction() {
         reference_id: data.reference_id || null,
       }),
     onSuccess: (_, variables) => {
+      const cIdStr = String(variables.customer_id);
+      const cIdNum = Number(variables.customer_id);
+
       queryClient.invalidateQueries({ queryKey: ["customers"] });
-      queryClient.invalidateQueries({
-        queryKey: ["customer", variables.customer_id],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["customer-transactions", variables.customer_id],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["customer-transactions-with-user", variables.customer_id],
-      });
+      queryClient.invalidateQueries({ queryKey: ["customer"] });
+      queryClient.invalidateQueries({ queryKey: ["customer", variables.customer_id] });
+      queryClient.invalidateQueries({ queryKey: ["customer", cIdStr] });
+      queryClient.invalidateQueries({ queryKey: ["customer", cIdNum] });
+
+      queryClient.invalidateQueries({ queryKey: ["customer-transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["customer-transactions", variables.customer_id] });
+      queryClient.invalidateQueries({ queryKey: ["customer-transactions", cIdStr] });
+      queryClient.invalidateQueries({ queryKey: ["customer-transactions", cIdNum] });
+
+      queryClient.invalidateQueries({ queryKey: ["customer-transactions-with-user"] });
+      queryClient.invalidateQueries({ queryKey: ["customer-transactions-with-user", variables.customer_id] });
+      queryClient.invalidateQueries({ queryKey: ["customer-transactions-with-user", cIdStr] });
+      queryClient.invalidateQueries({ queryKey: ["customer-transactions-with-user", cIdNum] });
+
+      queryClient.invalidateQueries({ queryKey: ["overdue-customers"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
+      queryClient.invalidateQueries({ queryKey: ["recent-transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["reports"] });
       toast.success(
         variables.type === "payment_installment"
           ? "تم تسجيل الدفعة بنجاح"
