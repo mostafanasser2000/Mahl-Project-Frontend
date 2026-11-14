@@ -85,8 +85,11 @@ export function useConfirmDelayedPayment() {
   return useMutation({
     mutationFn: (arg: number | string | ConfirmDelayedPaymentArgs) => {
       const invoiceId = typeof arg === "object" ? arg.invoiceId : arg;
-      const paymentMethod = typeof arg === "object" ? arg.paymentMethod || "cash" : "cash";
-      return api.put(`/invoices/${invoiceId}/confirm-payment`, { paymentMethod });
+      const paymentMethod =
+        typeof arg === "object" ? arg.paymentMethod || "cash" : "cash";
+      return api.put(`/invoices/${invoiceId}/confirm-payment`, {
+        paymentMethod,
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["invoices"] });

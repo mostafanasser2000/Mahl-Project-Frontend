@@ -37,7 +37,13 @@ const queryClient = new QueryClient({
 });
 
 // Protected Route wrapper
-function ProtectedRoute({ children, adminOnly = false }: { children: React.ReactNode; adminOnly?: boolean }) {
+function ProtectedRoute({
+  children,
+  adminOnly = false,
+}: {
+  children: React.ReactNode;
+  adminOnly?: boolean;
+}) {
   const { user, isLoading, isAdmin } = useAuth();
 
   if (isLoading) {

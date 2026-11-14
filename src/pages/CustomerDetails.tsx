@@ -265,12 +265,17 @@ export default function CustomerDetails() {
               </CardHeader>
               <CardContent className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <Badge variant="secondary" className="bg-primary/10 text-primary font-bold">
+                  <Badge
+                    variant="secondary"
+                    className="bg-primary/10 text-primary font-bold"
+                  >
                     دفتر: {customer.ledger_type || "الجديد"}
                   </Badge>
                 </div>
                 <div className="text-lg font-bold text-foreground pt-1">
-                  {customer.ledger_page ? `صفحة ${customer.ledger_page}` : "الصفحة غير محددة"}
+                  {customer.ledger_page
+                    ? `صفحة ${customer.ledger_page}`
+                    : "الصفحة غير محددة"}
                 </div>
                 <p className="text-xs text-muted-foreground">
                   رقم الصفحة في السجل اليدوي
@@ -460,9 +465,13 @@ export default function CustomerDetails() {
                                     : "كاش"}
                               </Badge>
                             ) : isPurchase ? (
-                              <span className="text-xs text-muted-foreground">آجل</span>
+                              <span className="text-xs text-muted-foreground">
+                                آجل
+                              </span>
                             ) : (
-                              <span className="text-xs text-muted-foreground">مرتجع</span>
+                              <span className="text-xs text-muted-foreground">
+                                مرتجع
+                              </span>
                             )}
                           </TableCell>
                           <TableCell>

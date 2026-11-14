@@ -150,7 +150,9 @@ export function CustomerDialog({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="monthlyInstallment">القسط الشهري المحدد (جنيه)</Label>
+            <Label htmlFor="monthlyInstallment">
+              القسط الشهري المحدد (جنيه)
+            </Label>
             <Input
               id="monthlyInstallment"
               type="number"

@@ -46,7 +46,9 @@ export default function Login() {
             <Store className="h-8 w-8 text-primary-foreground" />
           </div>
           <div>
-            <CardTitle className="text-2xl font-bold">النور للأدوات المنزلية</CardTitle>
+            <CardTitle className="text-2xl font-bold">
+              النور للأدوات المنزلية
+            </CardTitle>
             <p className="text-muted-foreground mt-1">{AR.auth.login}</p>
           </div>
         </CardHeader>
@@ -90,7 +92,9 @@ export default function Login() {
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors p-1"
-                  aria-label={showPassword ? "إخفاء كلمة المرور" : "عرض كلمة المرور"}
+                  aria-label={
+                    showPassword ? "إخفاء كلمة المرور" : "عرض كلمة المرور"
+                  }
                   tabIndex={-1}
                 >
                   {showPassword ? (
