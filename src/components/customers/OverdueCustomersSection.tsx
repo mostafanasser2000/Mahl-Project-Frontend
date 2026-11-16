@@ -115,11 +115,6 @@ export function OverdueCustomersSection({
     setSelectedIds(new Set());
   };
 
-  const totalOverdueDebt = overdueCustomers.reduce(
-    (sum, c) => sum + c.total_debt,
-    0,
-  );
-
   if (isLoading) {
     return (
       <Card>
@@ -162,10 +157,7 @@ export function OverdueCustomersSection({
               )}
             </div>
             <p className="text-sm text-muted-foreground mt-0.5">
-              {overdueCustomers.length} عميل • إجمالي الديون:{" "}
-              <span className="font-semibold text-debt">
-                {formatCurrency(totalOverdueDebt)}
-              </span>
+              {overdueCustomers.length} عميل
             </p>
           </div>
         </div>
@@ -215,8 +207,8 @@ export function OverdueCustomersSection({
                 <TableHeader>
                   <TableRow>
                     {/* Merged Checkbox and Customer ID column */}
-                    <TableHead className="w-28">
-                      <div className="flex items-center gap-2">
+                    <TableHead className="w-32 pr-6">
+                      <div className="flex items-center gap-2.5">
                         <Checkbox
                           checked={isAllSelected ? true : isSomeSelected ? "indeterminate" : false}
                           onCheckedChange={handleSelectAll}
@@ -247,7 +239,7 @@ export function OverdueCustomersSection({
                         onClick={() => handleToggleRow(customer.id)}
                       >
                         {/* Merged Checkbox and Customer ID Cell */}
-                        <TableCell onClick={(e) => e.stopPropagation()}>
+                        <TableCell className="pr-6" onClick={(e) => e.stopPropagation()}>
                           <div className="flex items-center gap-2.5">
                             <Checkbox
                               checked={isSelected}
