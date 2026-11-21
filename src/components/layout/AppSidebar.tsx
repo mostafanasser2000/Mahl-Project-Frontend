@@ -21,26 +21,28 @@ import { AR } from "@/lib/constants";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { useSystemHealth, useSyncDatabase, useCheckUpdates } from "@/hooks/useSystemHealth";
+import { PermissionKey } from "@/lib/permissions";
 
 interface NavItem {
   title: string;
   icon: React.ElementType;
   path: string;
+  permission?: PermissionKey;
   adminOnly?: boolean;
 }
 
 const navItems: NavItem[] = [
-  { title: AR.nav.dashboard, icon: LayoutDashboard, path: "/" },
-  { title: AR.nav.inventory, icon: Package, path: "/inventory" },
-  { title: AR.nav.pos, icon: ShoppingCart, path: "/pos" },
-  { title: "الفواتير", icon: FileText, path: "/invoices" },
-  { title: "الإيرادات", icon: Receipt, path: "/revenue" },
-  { title: AR.nav.customers, icon: Users, path: "/customers" },
-  { title: "الطلبات", icon: ClipboardList, path: "/orders" },
-  { title: "المصروفات", icon: Store, path: "/expenses" },
-  { title: AR.nav.reports, icon: BarChart3, path: "/reports", adminOnly: true },
+  { title: AR.nav.dashboard, icon: LayoutDashboard, path: "/", permission: "dashboard.view" },
+  { title: AR.nav.inventory, icon: Package, path: "/inventory", permission: "inventory.view" },
+  { title: AR.nav.pos, icon: ShoppingCart, path: "/pos", permission: "pos.view" },
+  { title: "الفواتير", icon: FileText, path: "/invoices", permission: "invoices.view" },
+  { title: "الإيرادات", icon: Receipt, path: "/revenue", permission: "revenue.view" },
+  { title: AR.nav.customers, icon: Users, path: "/customers", permission: "customers.view" },
+  { title: "الطلبات", icon: ClipboardList, path: "/orders", permission: "orders.view" },
+  { title: "المصروفات", icon: Store, path: "/expenses", permission: "expenses.view" },
+  { title: AR.nav.reports, icon: BarChart3, path: "/reports", permission: "reports.view" },
   { title: "المستخدمين", icon: UserCog, path: "/users", adminOnly: true },
-  { title: "صحة النظام والمزامنة", icon: Activity, path: "/system-health" },
+  { title: "صحة النظام والمزامنة", icon: Activity, path: "/system-health", adminOnly: true },
 ];
 
 interface AppSidebarProps {
@@ -52,14 +54,17 @@ interface AppSidebarProps {
 
 export function AppSidebar({ collapsed, onToggle, mobileOpen, onMobileClose }: AppSidebarProps) {
   const location = useLocation();
-  const { user, isAdmin, logout } = useAuth();
-  const { data: health } = useSystemHealth();
+  const { user, isAdmin, hasPermission, logout } = useAuth();
+  const { data: health } = useSystemHealth(isAdmin);
   const syncMutation = useSyncDatabase();
-  const { data: updateStatus } = useCheckUpdates();
+  const { data: updateStatus } = useCheckUpdates(isAdmin);
 
-  const filteredItems = navItems.filter(
-    (item) => !item.adminOnly || isAdmin
-  );
+  const filteredItems = navItems.filter((item) => {
+    if (item.adminOnly) return isAdmin;
+    if (isAdmin) return true;
+    if (item.permission) return hasPermission(item.permission);
+    return true;
+  });
 
   const handleLogout = async () => {
     await logout();

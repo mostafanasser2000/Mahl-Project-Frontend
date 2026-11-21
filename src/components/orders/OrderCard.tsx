@@ -17,6 +17,7 @@ interface OrderCardProps {
   onEdit: (order: Order) => void;
   onDelete: (order: Order) => void;
   onComplete: (order: Order) => void;
+  canManage?: boolean;
 }
 
 const getStatusBadge = (status: string) => {
@@ -30,7 +31,7 @@ const getStatusBadge = (status: string) => {
   }
 };
 
-export function OrderCard({ order, onEdit, onDelete, onComplete }: OrderCardProps) {
+export function OrderCard({ order, onEdit, onDelete, onComplete, canManage = true }: OrderCardProps) {
   return (
     <Card className="hover:shadow-md transition-shadow" dir="rtl">
       <CardContent className="p-4">
@@ -65,32 +66,34 @@ export function OrderCard({ order, onEdit, onDelete, onComplete }: OrderCardProp
             </div>
           </div>
 
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="h-8 w-8">
-                <MoreVertical className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              {order.status !== "completed" && (
-                <DropdownMenuItem onClick={() => onComplete(order)}>
-                  <Check className="ml-2 h-4 w-4 text-success" />
-                  تم التنفيذ
+          {canManage && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="h-8 w-8">
+                  <MoreVertical className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {order.status !== "completed" && (
+                  <DropdownMenuItem onClick={() => onComplete(order)}>
+                    <Check className="ml-2 h-4 w-4 text-success" />
+                    تم التنفيذ
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuItem onClick={() => onEdit(order)}>
+                  <Pencil className="ml-2 h-4 w-4" />
+                  تعديل
                 </DropdownMenuItem>
-              )}
-              <DropdownMenuItem onClick={() => onEdit(order)}>
-                <Pencil className="ml-2 h-4 w-4" />
-                تعديل
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => onDelete(order)}
-                className="text-destructive focus:text-destructive"
-              >
-                <Trash2 className="ml-2 h-4 w-4" />
-                حذف
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+                <DropdownMenuItem
+                  onClick={() => onDelete(order)}
+                  className="text-destructive focus:text-destructive"
+                >
+                  <Trash2 className="ml-2 h-4 w-4" />
+                  حذف
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
         </div>
       </CardContent>
     </Card>

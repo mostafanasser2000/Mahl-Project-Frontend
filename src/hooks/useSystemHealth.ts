@@ -57,11 +57,12 @@ export interface UpdateStatus {
   checkedAt: string;
 }
 
-export function useSystemHealth() {
+export function useSystemHealth(enabled: boolean = true) {
   return useQuery<SystemHealthData>({
     queryKey: ["system-health"],
     queryFn: () => api.get<SystemHealthData>("/system/health"),
-    refetchInterval: 20000, // Poll every 20s for status
+    refetchInterval: enabled ? 20000 : false, // Poll every 20s for status
+    enabled,
   });
 }
 
@@ -120,11 +121,12 @@ export function useCreateBackup() {
   });
 }
 
-export function useCheckUpdates() {
+export function useCheckUpdates(enabled: boolean = true) {
   return useQuery<UpdateStatus>({
     queryKey: ["system-updates"],
     queryFn: () => api.get<UpdateStatus>("/system/updates/check"),
     staleTime: 60000,
+    enabled,
   });
 }
 

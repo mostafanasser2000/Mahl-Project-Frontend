@@ -56,9 +56,14 @@ import {
 } from "@/hooks/useCustomers";
 import { cn } from "@/lib/utils";
 
+import { useAuth } from "@/hooks/useAuth";
+
 export default function CustomerDetails() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { hasPermission } = useAuth();
+  const canManage = hasPermission("customers.manage");
+  const canPay = hasPermission("customers.payment");
   const [customerDialogOpen, setCustomerDialogOpen] = useState(false);
   const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
@@ -165,39 +170,43 @@ export default function CustomerDetails() {
             >
               <ArrowRight className="h-5 w-5" />
             </Button>
-            <Button
-              variant="outline"
-              onClick={() => setCustomerDialogOpen(true)}
-            >
-              <Pencil className="ml-2 h-4 w-4" />
-              تعديل
-            </Button>
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button variant="destructive">
-                  <Trash2 className="ml-2 h-4 w-4" />
-                  حذف
+            {canManage && (
+              <>
+                <Button
+                  variant="outline"
+                  onClick={() => setCustomerDialogOpen(true)}
+                >
+                  <Pencil className="ml-2 h-4 w-4" />
+                  تعديل
                 </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>حذف العميل</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    هل أنت متأكد من حذف العميل "{customer.name}"؟ سيتم حذف جميع
-                    معاملاته أيضاً.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>إلغاء</AlertDialogCancel>
-                  <AlertDialogAction
-                    onClick={handleDeleteCustomer}
-                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                  >
-                    حذف
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button variant="destructive">
+                      <Trash2 className="ml-2 h-4 w-4" />
+                      حذف
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>حذف العميل</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        هل أنت متأكد من حذف العميل "{customer.name}"؟ سيتم حذف جميع
+                        معاملاته أيضاً.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>إلغاء</AlertDialogCancel>
+                      <AlertDialogAction
+                        onClick={handleDeleteCustomer}
+                        className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                      >
+                        حذف
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </>
+            )}
           </div>
         }
       />
@@ -370,13 +379,15 @@ export default function CustomerDetails() {
       })()}
 
       {/* Add Payment Button */}
-      <Button
-        onClick={() => setPaymentDialogOpen(true)}
-        className="w-full sm:w-auto"
-      >
-        <Plus className="ml-2 h-4 w-4" />
-        {AR.customers.addPayment}
-      </Button>
+      {canPay && (
+        <Button
+          onClick={() => setPaymentDialogOpen(true)}
+          className="w-full sm:w-auto"
+        >
+          <Plus className="ml-2 h-4 w-4" />
+          {AR.customers.addPayment}
+        </Button>
+      )}
 
       {/* Transactions Table */}
       <Card>

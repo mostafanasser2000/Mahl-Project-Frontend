@@ -66,7 +66,7 @@ function useRecentTransactions(limit = 10) {
 }
 
 export default function Dashboard() {
-  const { isAdmin } = useAuth();
+  const { isAdmin, hasPermission } = useAuth();
   const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
   
   const { data: customers } = useCustomers();
@@ -85,44 +85,56 @@ export default function Dashboard() {
 
       {/* Quick Actions */}
       <div className="flex flex-wrap gap-3">
-        <Button asChild>
-          <Link to="/pos">
-            <ShoppingCart className="ml-2 h-4 w-4" />
-            {AR.dashboard.newRevenue}
-          </Link>
-        </Button>
-        <Button variant="outline" asChild>
-          <Link to="/invoices">
-            <FileText className="ml-2 h-4 w-4" />
-            سجل الفواتير
-          </Link>
-        </Button>
-        <Button variant="outline" asChild>
-          <Link to="/revenue">
-            <Receipt className="ml-2 h-4 w-4" />
-            سجل الإيرادات
-          </Link>
-        </Button>
-        <Button variant="outline" asChild>
-          <Link to="/inventory">
-            <Plus className="ml-2 h-4 w-4" />
-            {AR.dashboard.addProduct}
-          </Link>
-        </Button>
-        <Button variant="outline" asChild>
-          <Link to="/customers">
-            <Users className="ml-2 h-4 w-4" />
-            {AR.dashboard.addCustomer}
-          </Link>
-        </Button>
-        <Button 
-          variant="outline" 
-          onClick={() => setPaymentDialogOpen(true)}
-          disabled={customersWithDebt.length === 0}
-        >
-          <CreditCard className="ml-2 h-4 w-4" />
-          {AR.dashboard.receivePayment}
-        </Button>
+        {hasPermission("pos.view") && (
+          <Button asChild>
+            <Link to="/pos">
+              <ShoppingCart className="ml-2 h-4 w-4" />
+              {AR.dashboard.newRevenue}
+            </Link>
+          </Button>
+        )}
+        {hasPermission("invoices.view") && (
+          <Button variant="outline" asChild>
+            <Link to="/invoices">
+              <FileText className="ml-2 h-4 w-4" />
+              سجل الفواتير
+            </Link>
+          </Button>
+        )}
+        {hasPermission("revenue.view") && (
+          <Button variant="outline" asChild>
+            <Link to="/revenue">
+              <Receipt className="ml-2 h-4 w-4" />
+              سجل الإيرادات
+            </Link>
+          </Button>
+        )}
+        {hasPermission("inventory.view") && (
+          <Button variant="outline" asChild>
+            <Link to="/inventory">
+              <Plus className="ml-2 h-4 w-4" />
+              {AR.dashboard.addProduct}
+            </Link>
+          </Button>
+        )}
+        {hasPermission("customers.view") && (
+          <Button variant="outline" asChild>
+            <Link to="/customers">
+              <Users className="ml-2 h-4 w-4" />
+              {AR.dashboard.addCustomer}
+            </Link>
+          </Button>
+        )}
+        {hasPermission("customers.payment") && (
+          <Button 
+            variant="outline" 
+            onClick={() => setPaymentDialogOpen(true)}
+            disabled={customersWithDebt.length === 0}
+          >
+            <CreditCard className="ml-2 h-4 w-4" />
+            {AR.dashboard.receivePayment}
+          </Button>
+        )}
       </div>
 
       {/* Stats Grid */}

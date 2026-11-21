@@ -68,6 +68,8 @@ export interface Invoice {
   invoice_items: InvoiceItem[];
 }
 
+import { useAuth } from "@/hooks/useAuth";
+
 interface InvoiceDetailDialogProps {
   invoice: Invoice | null;
   onClose: () => void;
@@ -77,6 +79,8 @@ export function InvoiceDetailDialog({
   invoice,
   onClose,
 }: InvoiceDetailDialogProps) {
+  const { hasPermission } = useAuth();
+  const canReturn = hasPermission("invoices.return");
   const createReturn = useCreateReturn();
   const [isReturnMode, setIsReturnMode] = useState(false);
   const [returnQuantities, setReturnQuantities] = useState<
@@ -236,7 +240,7 @@ export function InvoiceDetailDialog({
               <Printer className="h-4 w-4" />
               طباعة / PDF
             </Button>
-            {hasReturnableItems && !isReturnMode && (
+            {canReturn && hasReturnableItems && !isReturnMode && (
               <Button
                 variant="destructive"
                 size="sm"
