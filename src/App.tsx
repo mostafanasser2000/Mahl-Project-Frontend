@@ -7,6 +7,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Loader2 } from "lucide-react";
+import { PermissionKey } from "@/lib/permissions";
 
 // Lazy-loaded page components for optimal memory & initial load performance
 const Login = lazy(() => import("./pages/Login"));
@@ -23,13 +24,31 @@ const Reports = lazy(() => import("./pages/Reports"));
 const Expenses = lazy(() => import("./pages/Expenses"));
 const Users = lazy(() => import("./pages/Users"));
 const Settings = lazy(() => import("./pages/Settings"));
+const SystemHealth = lazy(() => import("./pages/SystemHealth"));
+const Unauthorized = lazy(() => import("./pages/Unauthorized"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 1000 * 30,
+      refetchOnWindowFocus: true,
+      refetchOnReconnect: true,
+    },
+  },
+});
 
-// Protected Route wrapper
-function ProtectedRoute({ children, adminOnly = false }: { children: React.ReactNode; adminOnly?: boolean }) {
-  const { user, isLoading, isAdmin } = useAuth();
+// Protected Route wrapper with permission check
+function ProtectedRoute({
+  children,
+  adminOnly = false,
+  permission,
+}: {
+  children: React.ReactNode;
+  adminOnly?: boolean;
+  permission?: PermissionKey;
+}) {
+  const { user, isLoading, isAdmin, hasPermission, getDefaultRoute } = useAuth();
 
   if (isLoading) {
     return (
@@ -44,15 +63,49 @@ function ProtectedRoute({ children, adminOnly = false }: { children: React.React
   }
 
   if (adminOnly && !isAdmin) {
-    return <Navigate to="/" replace />;
+    const fallback = getDefaultRoute();
+    return <Navigate to={fallback} replace />;
+  }
+
+  if (permission && !hasPermission(permission)) {
+    const fallback = getDefaultRoute();
+    return <Navigate to={fallback} replace />;
   }
 
   return <>{children}</>;
 }
 
+// Root route that directs to dashboard if permitted, or the first allowed route
+function RootRoute() {
+  const { user, isLoading, isAdmin, hasPermission, getDefaultRoute } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (!isAdmin && !hasPermission("dashboard.view")) {
+    const fallback = getDefaultRoute();
+    return <Navigate to={fallback} replace />;
+  }
+
+  return (
+    <AppLayout>
+      <Index />
+    </AppLayout>
+  );
+}
+
 // Auth Route wrapper (redirect if already logged in)
 function AuthRoute({ children }: { children: React.ReactNode }) {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, getDefaultRoute } = useAuth();
 
   if (isLoading) {
     return (
@@ -63,7 +116,7 @@ function AuthRoute({ children }: { children: React.ReactNode }) {
   }
 
   if (user) {
-    return <Navigate to="/" replace />;
+    return <Navigate to={getDefaultRoute()} replace />;
   }
 
   return <>{children}</>;
@@ -90,18 +143,12 @@ function AppRoutes() {
       />
       <Route
         path="/"
-        element={
-          <ProtectedRoute>
-            <AppLayout>
-              <Index />
-            </AppLayout>
-          </ProtectedRoute>
-        }
+        element={<RootRoute />}
       />
       <Route
         path="/inventory"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute permission="inventory.view">
             <AppLayout>
               <Inventory />
             </AppLayout>
@@ -111,7 +158,7 @@ function AppRoutes() {
       <Route
         path="/pos"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute permission="pos.view">
             <AppLayout>
               <POS />
             </AppLayout>
@@ -121,7 +168,7 @@ function AppRoutes() {
       <Route
         path="/invoices"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute permission="invoices.view">
             <AppLayout>
               <Invoices />
             </AppLayout>
@@ -131,7 +178,7 @@ function AppRoutes() {
       <Route
         path="/revenue"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute permission="revenue.view">
             <AppLayout>
               <Revenue />
             </AppLayout>
@@ -141,7 +188,7 @@ function AppRoutes() {
       <Route
         path="/customers"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute permission="customers.view">
             <AppLayout>
               <Customers />
             </AppLayout>
@@ -151,7 +198,7 @@ function AppRoutes() {
       <Route
         path="/customers/:id"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute permission="customers.view">
             <AppLayout>
               <CustomerDetails />
             </AppLayout>
@@ -161,7 +208,7 @@ function AppRoutes() {
       <Route
         path="/orders"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute permission="orders.view">
             <AppLayout>
               <Orders />
             </AppLayout>
@@ -171,7 +218,7 @@ function AppRoutes() {
       <Route
         path="/expenses"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute permission="expenses.view">
             <AppLayout>
               <Expenses />
             </AppLayout>
@@ -181,7 +228,7 @@ function AppRoutes() {
       <Route
         path="/reports"
         element={
-          <ProtectedRoute adminOnly>
+          <ProtectedRoute permission="reports.view">
             <AppLayout>
               <Reports />
             </AppLayout>
@@ -207,6 +254,20 @@ function AppRoutes() {
             </AppLayout>
           </ProtectedRoute>
         }
+      />
+      <Route
+        path="/system-health"
+        element={
+          <ProtectedRoute adminOnly>
+            <AppLayout>
+              <SystemHealth />
+            </AppLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/unauthorized"
+        element={<Unauthorized />}
       />
       <Route path="*" element={<NotFound />} />
     </Routes>

@@ -26,7 +26,11 @@ import {
   Order,
 } from "@/hooks/useOrders";
 
+import { useAuth } from "@/hooks/useAuth";
+
 export default function Orders() {
+  const { hasPermission } = useAuth();
+  const canManage = hasPermission("orders.manage");
   const [search, setSearch] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingOrder, setEditingOrder] = useState<Order | null>(null);
@@ -125,6 +129,7 @@ export default function Orders() {
             onEdit={openEditDialog}
             onDelete={openDeleteDialog}
             onComplete={handleComplete}
+            canManage={canManage}
           />
         ))}
       </div>
@@ -137,10 +142,12 @@ export default function Orders() {
         title="الطلبات"
         description="إدارة طلبات العملاء"
         actions={
-          <Button onClick={openAddDialog}>
-            <Plus className="ml-2 h-4 w-4" />
-            إضافة طلب
-          </Button>
+          canManage ? (
+            <Button onClick={openAddDialog}>
+              <Plus className="ml-2 h-4 w-4" />
+              إضافة طلب
+            </Button>
+          ) : undefined
         }
       />
 

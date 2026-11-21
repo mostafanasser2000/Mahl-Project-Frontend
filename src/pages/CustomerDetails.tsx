@@ -14,6 +14,7 @@ import {
   RefreshCw,
   Calendar,
   Eye,
+  BookOpen,
 } from "lucide-react";
 import { AR, formatCurrency, formatDate } from "@/lib/constants";
 import { InvoiceDetailDialog } from "@/components/invoices/InvoiceDetailDialog";
@@ -55,9 +56,14 @@ import {
 } from "@/hooks/useCustomers";
 import { cn } from "@/lib/utils";
 
+import { useAuth } from "@/hooks/useAuth";
+
 export default function CustomerDetails() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { hasPermission } = useAuth();
+  const canManage = hasPermission("customers.manage");
+  const canPay = hasPermission("customers.payment");
   const [customerDialogOpen, setCustomerDialogOpen] = useState(false);
   const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
@@ -154,7 +160,7 @@ export default function CustomerDetails() {
       {/* Header with back button */}
       <PageHeader
         title={customer.name}
-        description={AR.customers.ledger}
+        description={`رقم العميل #${customer.id} • دفتر: ${customer.ledger_type || "الجديد"}${customer.ledger_page ? ` (صفحة ${customer.ledger_page})` : ""}`}
         actionsLeft={
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -164,39 +170,43 @@ export default function CustomerDetails() {
             >
               <ArrowRight className="h-5 w-5" />
             </Button>
-            <Button
-              variant="outline"
-              onClick={() => setCustomerDialogOpen(true)}
-            >
-              <Pencil className="ml-2 h-4 w-4" />
-              تعديل
-            </Button>
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button variant="destructive">
-                  <Trash2 className="ml-2 h-4 w-4" />
-                  حذف
+            {canManage && (
+              <>
+                <Button
+                  variant="outline"
+                  onClick={() => setCustomerDialogOpen(true)}
+                >
+                  <Pencil className="ml-2 h-4 w-4" />
+                  تعديل
                 </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>حذف العميل</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    هل أنت متأكد من حذف العميل "{customer.name}"؟ سيتم حذف جميع
-                    معاملاته أيضاً.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>إلغاء</AlertDialogCancel>
-                  <AlertDialogAction
-                    onClick={handleDeleteCustomer}
-                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                  >
-                    حذف
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button variant="destructive">
+                      <Trash2 className="ml-2 h-4 w-4" />
+                      حذف
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>حذف العميل</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        هل أنت متأكد من حذف العميل "{customer.name}"؟ سيتم حذف جميع
+                        معاملاته أيضاً.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>إلغاء</AlertDialogCancel>
+                      <AlertDialogAction
+                        onClick={handleDeleteCustomer}
+                        className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                      >
+                        حذف
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </>
+            )}
           </div>
         }
       />
@@ -215,10 +225,7 @@ export default function CustomerDetails() {
 
         return (
           <div
-            className={cn(
-              "grid gap-4 text-right",
-              customer.total_debt > 0 ? "md:grid-cols-4" : "md:grid-cols-3",
-            )}
+            className="grid gap-4 text-right grid-cols-1 sm:grid-cols-2 lg:grid-cols-4"
             dir="rtl"
           >
             <Card>
@@ -255,6 +262,33 @@ export default function CustomerDetails() {
                     )}
                   </div>
                 </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-primary/20 bg-primary/5">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium text-primary">
+                  الدفتر الورقي
+                </CardTitle>
+                <BookOpen className="h-4 w-4 text-primary" />
+              </CardHeader>
+              <CardContent className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <Badge
+                    variant="secondary"
+                    className="bg-primary/10 text-primary font-bold"
+                  >
+                    دفتر: {customer.ledger_type || "الجديد"}
+                  </Badge>
+                </div>
+                <div className="text-lg font-bold text-foreground pt-1">
+                  {customer.ledger_page
+                    ? `صفحة ${customer.ledger_page}`
+                    : "الصفحة غير محددة"}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  رقم الصفحة في السجل اليدوي
+                </p>
               </CardContent>
             </Card>
 
@@ -345,13 +379,15 @@ export default function CustomerDetails() {
       })()}
 
       {/* Add Payment Button */}
-      <Button
-        onClick={() => setPaymentDialogOpen(true)}
-        className="w-full sm:w-auto"
-      >
-        <Plus className="ml-2 h-4 w-4" />
-        {AR.customers.addPayment}
-      </Button>
+      {canPay && (
+        <Button
+          onClick={() => setPaymentDialogOpen(true)}
+          className="w-full sm:w-auto"
+        >
+          <Plus className="ml-2 h-4 w-4" />
+          {AR.customers.addPayment}
+        </Button>
+      )}
 
       {/* Transactions Table */}
       <Card>
@@ -440,9 +476,13 @@ export default function CustomerDetails() {
                                     : "كاش"}
                               </Badge>
                             ) : isPurchase ? (
-                              <span className="text-xs text-muted-foreground">آجل</span>
+                              <span className="text-xs text-muted-foreground">
+                                آجل
+                              </span>
                             ) : (
-                              <span className="text-xs text-muted-foreground">مرتجع</span>
+                              <span className="text-xs text-muted-foreground">
+                                مرتجع
+                              </span>
                             )}
                           </TableCell>
                           <TableCell>

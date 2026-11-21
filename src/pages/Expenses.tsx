@@ -42,11 +42,14 @@ import { useExpenses, useDeleteExpense, Expense } from "@/hooks/useExpenses";
 import { ExpenseDialog } from "@/components/expenses/ExpenseDialog";
 import { PurchaseDialog } from "@/components/expenses/PurchaseDialog";
 import { DateRangePicker } from "@/components/shared/DateRangePicker";
+import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
 
 type FilterType = "all" | "purchase" | "other";
 
 export default function Expenses() {
+  const { hasPermission } = useAuth();
+  const canManage = hasPermission("expenses.manage");
   const [filterType, setFilterType] = useState<FilterType>("all");
   const [dateRange, setDateRange] = useState<{ from?: Date; to?: Date }>({});
   const [expenseDialogOpen, setExpenseDialogOpen] = useState(false);
@@ -115,16 +118,18 @@ export default function Expenses() {
         title="المصروفات"
         description="إدارة فواتير الشراء والمصاريف"
         actions={
-          <div className="flex items-center gap-2">
-            <Button onClick={() => setPurchaseDialogOpen(true)}>
-              <ShoppingBag className="ml-2 h-4 w-4" />
-              فاتورة شراء
-            </Button>
-            <Button variant="outline" onClick={() => setExpenseDialogOpen(true)}>
-              <Plus className="ml-2 h-4 w-4" />
-              مصروف عادي
-            </Button>
-          </div>
+          canManage ? (
+            <div className="flex items-center gap-2">
+              <Button onClick={() => setPurchaseDialogOpen(true)}>
+                <ShoppingBag className="ml-2 h-4 w-4" />
+                فاتورة شراء
+              </Button>
+              <Button variant="outline" onClick={() => setExpenseDialogOpen(true)}>
+                <Plus className="ml-2 h-4 w-4" />
+                مصروف عادي
+              </Button>
+            </div>
+          ) : undefined
         }
       />
 
@@ -223,6 +228,7 @@ export default function Expenses() {
                 }
                 onDelete={() => setDeleteId(expense.id)}
                 onEdit={() => openEditDialog(expense)}
+                canManage={canManage}
               />
             ))}
           </div>
@@ -306,6 +312,7 @@ function ExpenseCard({
   onToggle: () => void;
   onDelete: () => void;
   onEdit: () => void;
+  canManage?: boolean;
 }) {
   const isPurchase = expense.type === "purchase";
   const hasItems =
@@ -356,28 +363,32 @@ function ExpenseCard({
           <span className="text-lg font-bold text-debt">
             {formatCurrency(expense.amount)}
           </span>
-          {!isPurchase && (
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={(e) => {
-                e.stopPropagation();
-                onEdit();
-              }}
-            >
-              <Edit className="h-4 w-4 text-muted-foreground hover:text-foreground" />
-            </Button>
+          {canManage && (
+            <>
+              {!isPurchase && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onEdit();
+                  }}
+                >
+                  <Edit className="h-4 w-4 text-muted-foreground hover:text-foreground" />
+                </Button>
+              )}
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDelete();
+                }}
+              >
+                <Trash2 className="h-4 w-4 text-destructive" />
+              </Button>
+            </>
           )}
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={(e) => {
-              e.stopPropagation();
-              onDelete();
-            }}
-          >
-            <Trash2 className="h-4 w-4 text-destructive" />
-          </Button>
           {hasItems && (
             <div className="text-muted-foreground">
               {expanded ? (

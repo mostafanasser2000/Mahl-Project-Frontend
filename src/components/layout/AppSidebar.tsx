@@ -13,30 +13,36 @@ import {
   Receipt,
   FileText,
   ClipboardList,
+  Activity,
+  RefreshCw,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AR } from "@/lib/constants";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
+import { useSystemHealth, useSyncDatabase, useCheckUpdates } from "@/hooks/useSystemHealth";
+import { PermissionKey } from "@/lib/permissions";
 
 interface NavItem {
   title: string;
   icon: React.ElementType;
   path: string;
+  permission?: PermissionKey;
   adminOnly?: boolean;
 }
 
 const navItems: NavItem[] = [
-  { title: AR.nav.dashboard, icon: LayoutDashboard, path: "/" },
-  { title: AR.nav.inventory, icon: Package, path: "/inventory" },
-  { title: AR.nav.pos, icon: ShoppingCart, path: "/pos" },
-  { title: "الفواتير", icon: FileText, path: "/invoices" },
-  { title: "الإيرادات", icon: Receipt, path: "/revenue" },
-  { title: AR.nav.customers, icon: Users, path: "/customers" },
-  { title: "الطلبات", icon: ClipboardList, path: "/orders" },
-  { title: "المصروفات", icon: Store, path: "/expenses" },
-  { title: AR.nav.reports, icon: BarChart3, path: "/reports", adminOnly: true },
+  { title: AR.nav.dashboard, icon: LayoutDashboard, path: "/", permission: "dashboard.view" },
+  { title: AR.nav.inventory, icon: Package, path: "/inventory", permission: "inventory.view" },
+  { title: AR.nav.pos, icon: ShoppingCart, path: "/pos", permission: "pos.view" },
+  { title: "الفواتير", icon: FileText, path: "/invoices", permission: "invoices.view" },
+  { title: "الإيرادات", icon: Receipt, path: "/revenue", permission: "revenue.view" },
+  { title: AR.nav.customers, icon: Users, path: "/customers", permission: "customers.view" },
+  { title: "الطلبات", icon: ClipboardList, path: "/orders", permission: "orders.view" },
+  { title: "المصروفات", icon: Store, path: "/expenses", permission: "expenses.view" },
+  { title: AR.nav.reports, icon: BarChart3, path: "/reports", permission: "reports.view" },
   { title: "المستخدمين", icon: UserCog, path: "/users", adminOnly: true },
+  { title: "صحة النظام والمزامنة", icon: Activity, path: "/system-health", adminOnly: true },
 ];
 
 interface AppSidebarProps {
@@ -48,11 +54,17 @@ interface AppSidebarProps {
 
 export function AppSidebar({ collapsed, onToggle, mobileOpen, onMobileClose }: AppSidebarProps) {
   const location = useLocation();
-  const { user, isAdmin, logout } = useAuth();
+  const { user, isAdmin, hasPermission, logout } = useAuth();
+  const { data: health } = useSystemHealth(isAdmin);
+  const syncMutation = useSyncDatabase();
+  const { data: updateStatus } = useCheckUpdates(isAdmin);
 
-  const filteredItems = navItems.filter(
-    (item) => !item.adminOnly || isAdmin
-  );
+  const filteredItems = navItems.filter((item) => {
+    if (item.adminOnly) return isAdmin;
+    if (isAdmin) return true;
+    if (item.permission) return hasPermission(item.permission);
+    return true;
+  });
 
   const handleLogout = async () => {
     await logout();
@@ -127,16 +139,66 @@ export function AppSidebar({ collapsed, onToggle, mobileOpen, onMobileClose }: A
               <Icon className="h-5 w-5 flex-shrink-0" />
               <span
                 className={cn(
-                  "transition-opacity duration-200",
+                  "transition-opacity duration-200 flex-1 flex items-center justify-between",
                   collapsed && "md:hidden md:w-0 md:opacity-0"
                 )}
               >
-                {item.title}
+                <span>{item.title}</span>
+                {item.path === "/system-health" && updateStatus?.updateAvailable && (
+                  <span className="h-2 w-2 rounded-full bg-blue-500 animate-ping" />
+                )}
               </span>
             </NavLink>
           );
         })}
       </nav>
+
+      {/* System Health Status Widget */}
+      <div className="border-t border-sidebar-border p-2">
+        <NavLink
+          to="/system-health"
+          onClick={onMobileClose}
+          className={cn(
+            "flex items-center justify-between rounded-lg bg-sidebar-accent/40 hover:bg-sidebar-accent p-2 text-xs transition-colors",
+            collapsed && "md:justify-center md:p-1.5"
+          )}
+        >
+          <div className={cn("flex items-center gap-2 min-w-0", collapsed && "md:hidden")}>
+            <span
+              className={cn(
+                "h-2 w-2 rounded-full shrink-0",
+                health?.online ? "bg-emerald-500 animate-pulse" : "bg-amber-500"
+              )}
+            />
+            <span className="font-semibold text-sidebar-foreground truncate">
+              {health?.online ? "متصل بالسحاب" : "يعمل محلياً"}
+            </span>
+          </div>
+
+          <Button
+            variant="ghost"
+            size="icon"
+            title="تنزيل وتحديث البيانات من السحاب"
+            disabled={syncMutation.isPending || !health?.online}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              syncMutation.mutate("pull");
+            }}
+            className={cn(
+              "h-6 w-6 text-sidebar-foreground/80 hover:text-sidebar-foreground",
+              collapsed && "h-7 w-7"
+            )}
+          >
+            <RefreshCw
+              className={cn(
+                "h-3.5 w-3.5",
+                syncMutation.isPending && "animate-spin text-primary"
+              )}
+            />
+          </Button>
+        </NavLink>
+      </div>
 
       {/* User section */}
       <div className="border-t border-sidebar-border p-3">

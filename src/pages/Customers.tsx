@@ -20,8 +20,12 @@ import {
 } from "@/hooks/useCustomers";
 import { OverdueCustomer } from "@/hooks/useOverdueCustomers";
 
+import { useAuth } from "@/hooks/useAuth";
+
 export default function Customers() {
   const navigate = useNavigate();
+  const { hasPermission } = useAuth();
+  const canManage = hasPermission("customers.manage");
   const [search, setSearch] = useState("");
   const [exactMatch, setExactMatch] = useState(false);
   const [customerDialogOpen, setCustomerDialogOpen] = useState(false);
@@ -125,10 +129,12 @@ export default function Customers() {
         title={AR.customers.title}
         description="إدارة بيانات العملاء والديون والمدفوعات"
         actions={
-          <Button onClick={openAddDialog}>
-            <Plus className="ml-2 h-4 w-4" />
-            {AR.customers.addCustomer}
-          </Button>
+          canManage ? (
+            <Button onClick={openAddDialog}>
+              <Plus className="ml-2 h-4 w-4" />
+              {AR.customers.addCustomer}
+            </Button>
+          ) : undefined
         }
       />
 
