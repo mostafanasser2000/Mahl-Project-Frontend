@@ -171,9 +171,20 @@ export function CartSection({
             {isCredit ? (
               <div className="space-y-3">
                 <div className="space-y-1">
-                  <Label htmlFor="down-payment" className="text-right block text-xs font-semibold text-muted-foreground">
-                    المقدم المدفوع (جنيه)
-                  </Label>
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="down-payment" className="text-right block text-xs font-semibold text-muted-foreground">
+                      المقدم المدفوع (جنيه)
+                    </Label>
+                    {subtotal > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => onDownPaymentChange(Math.round(subtotal * 0.25))}
+                        className="text-[11px] text-primary hover:underline font-medium cursor-pointer"
+                      >
+                        تطبيق 25% ({formatCurrency(Math.round(subtotal * 0.25))})
+                      </button>
+                    )}
+                  </div>
                   <Input
                     id="down-payment"
                     type="number"
@@ -336,21 +347,39 @@ export function CartSection({
                   <span>{selectedCustomerData?.name || customerName}</span>
                 </div>
               )}
-              {isCredit && downPayment > 0 && (
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">
-                    المقدم المدفوع ({downPaymentMethod === "wallet" ? "محفظة" : downPaymentMethod === "instapay" ? "انستا باى" : "كاش"})
-                  </span>
-                  <span className="text-success font-semibold">-{formatCurrency(downPayment)}</span>
-                </div>
-              )}
               <Separator />
               <div className="flex justify-between text-lg font-bold">
-                <span>{isCredit ? "المتبقي للدين" : AR.pos.grandTotal}</span>
+                <span>{AR.pos.grandTotal}</span>
                 <span className={isCredit ? "text-primary" : "text-success"}>
-                  {formatCurrency(isCredit ? remainingDebt : subtotal)}
+                  {formatCurrency(subtotal)}
                 </span>
               </div>
+
+              {/* Dynamic 25% Down Payment under Total */}
+              {isCredit && (
+                <div className="flex justify-between items-center text-sm rounded-lg bg-primary/5 px-2.5 py-1.5 border border-primary/15">
+                  <span className="font-semibold text-primary">المقدم (25%)</span>
+                  <span className="font-bold text-base text-primary tabular-nums">
+                    {formatCurrency(Math.round(subtotal * 0.25))}
+                  </span>
+                </div>
+              )}
+
+              {/* When customer pays an actual down payment */}
+              {isCredit && downPayment > 0 && (
+                <div className="space-y-1 pt-1 border-t border-dashed">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">
+                      المقدم المدفوع ({downPaymentMethod === "wallet" ? "محفظة" : downPaymentMethod === "instapay" ? "انستا باى" : "كاش"})
+                    </span>
+                    <span className="text-success font-semibold">-{formatCurrency(downPayment)}</span>
+                  </div>
+                  <div className="flex justify-between text-sm font-semibold">
+                    <span className="text-muted-foreground">المتبقي للدين</span>
+                    <span className="text-primary tabular-nums">{formatCurrency(remainingDebt)}</span>
+                  </div>
+                </div>
+              )}
             </div>
           </>
         )}

@@ -31,6 +31,12 @@ export function CustomerCard({ customer, onClick, index }: CustomerCardProps) {
                   {customer.id}
                 </span>
               </div>
+              {(customer.ledger_page || customer.ledger_type) && (
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  دفتر: {customer.ledger_type || "الجديد"}
+                  {customer.ledger_page ? ` (صفحة ${customer.ledger_page})` : ""}
+                </p>
+              )}
               {customer.phone && (
                 <p className="flex items-center gap-1 text-sm text-muted-foreground mt-0.5">
                   <Phone className="h-3 w-3" />

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, Users } from "lucide-react";
+import { Plus, Users, Download } from "lucide-react";
 import { AR } from "@/lib/constants";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SearchInput } from "@/components/shared/SearchInput";
@@ -19,7 +19,8 @@ import {
   CreateCustomerData,
 } from "@/hooks/useCustomers";
 import { OverdueCustomer } from "@/hooks/useOverdueCustomers";
-
+import { exportToCsv } from "@/lib/exportCsv";
+import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 
 export default function Customers() {
@@ -123,18 +124,55 @@ export default function Customers() {
     navigate(`/customers/${customer.id}`);
   };
 
+  const handleExportCsv = () => {
+    if (filteredCustomers.length === 0) {
+      toast.error("لا توجد بيانات عملاء لتصديرها");
+      return;
+    }
+
+    const headers = [
+      "الاسم",
+      "إجمالي الدين",
+      "نوع الدفتر",
+      "رقم الصفحة في الدفتر",
+      "رقم الهاتف",
+    ];
+
+    const rows = filteredCustomers.map((c) => [
+      c.name,
+      c.total_debt,
+      c.ledger_type || "الجديد",
+      c.ledger_page || "",
+      c.phone || "",
+    ]);
+
+    const todayStr = new Date().toISOString().slice(0, 10);
+    exportToCsv(`العملاء_${todayStr}`, headers, rows);
+    toast.success(`تم تصدير ${filteredCustomers.length} عميل بنجاح`);
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader
         title={AR.customers.title}
         description="إدارة بيانات العملاء والديون والمدفوعات"
         actions={
-          canManage ? (
-            <Button onClick={openAddDialog}>
-              <Plus className="ml-2 h-4 w-4" />
-              {AR.customers.addCustomer}
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              onClick={handleExportCsv}
+              disabled={isLoading || filteredCustomers.length === 0}
+            >
+              <Download className="ml-2 h-4 w-4" />
+              تصدير CSV
             </Button>
-          ) : undefined
+            {canManage && (
+              <Button onClick={openAddDialog}>
+                <Plus className="ml-2 h-4 w-4" />
+                {AR.customers.addCustomer}
+              </Button>
+            )}
+          </div>
         }
       />
 
