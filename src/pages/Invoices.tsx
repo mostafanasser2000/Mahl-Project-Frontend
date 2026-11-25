@@ -47,6 +47,7 @@ import {
   Banknote,
   Wallet,
   Smartphone,
+  Download,
 } from "lucide-react";
 import {
   InvoiceDetailDialog,
@@ -55,6 +56,8 @@ import {
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useConfirmDelayedPayment } from "@/hooks/useInvoices";
 import { PaymentMethod } from "@/hooks/useCustomers";
+import { exportToCsv } from "@/lib/exportCsv";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
 type PeriodType = "today" | "week" | "month" | "year";
@@ -243,11 +246,80 @@ export default function Invoices() {
     };
   }, [invoices]);
 
+  const handleExportCsv = () => {
+    if (filteredInvoices.length === 0) {
+      toast.error("لا توجد فواتير لتصديرها");
+      return;
+    }
+
+    const headers = [
+      "رقم الفاتورة",
+      "التاريخ",
+      "الوقت",
+      "العميل",
+      "نوع البيع",
+      "طريقة الدفع",
+      "إجمالي الفاتورة",
+      "المقدم المدفوع",
+      "المرتجعات",
+      "الصافي",
+      "حالة الدفع",
+    ];
+
+    const rows = filteredInvoices.map((inv) => {
+      const returnsSum =
+        inv.returns?.reduce((s, r) => s + r.total_refund, 0) || 0;
+      const netTotal = Math.max(0, inv.total_amount - returnsSum);
+
+      const saleType = inv.is_credit
+        ? "آجل (تقسيط)"
+        : inv.payment_status === "pending"
+        ? "كاش مؤجل"
+        : "نقدي";
+
+      const paymentMethodStr =
+        !inv.is_credit && inv.payment_status !== "pending"
+          ? getPaymentMethodLabel(inv.payment_method)
+          : "-";
+
+      const statusStr =
+        inv.payment_status === "pending" ? "غير محصل" : "مسدد";
+
+      return [
+        formatInvoiceNumber(inv.id),
+        formatDate(inv.created_at),
+        formatTime(inv.created_at),
+        inv.customer?.name || inv.customer_name || "عميل نقدي",
+        saleType,
+        paymentMethodStr,
+        inv.total_amount,
+        inv.down_payment || 0,
+        returnsSum,
+        netTotal,
+        statusStr,
+      ];
+    });
+
+    const todayStr = new Date().toISOString().slice(0, 10);
+    exportToCsv(`الفواتير_${period}_${todayStr}`, headers, rows);
+    toast.success(`تم تصدير ${filteredInvoices.length} فاتورة بنجاح`);
+  };
+
   return (
     <div className="space-y-6 text-right" dir="rtl">
       <PageHeader
         title="سجل الفواتير"
         description="عرض وإدارة فواتير المبيعات (نقدية، كاش مؤجل، وبيعات آجلة بالتقسيط)"
+        actions={
+          <Button
+            variant="outline"
+            onClick={handleExportCsv}
+            disabled={isLoading || filteredInvoices.length === 0}
+          >
+            <Download className="ml-2 h-4 w-4" />
+            تصدير CSV
+          </Button>
+        }
       />
 
       {/* Stats Cards */}

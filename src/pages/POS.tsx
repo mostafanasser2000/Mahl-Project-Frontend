@@ -443,24 +443,40 @@ export default function POS() {
                 </Badge>
               </div>
             )}
-            {isCredit && downPayment > 0 && (
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">
-                  المقدم المدفوع ({downPaymentMethod === "wallet" ? "محفظة" : downPaymentMethod === "instapay" ? "انستا باى" : "كاش"})
-                </span>
-                <span className="text-success font-semibold">-{formatCurrency(downPayment)}</span>
-              </div>
-            )}
             <div className="flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">
-                {isCredit ? "المتبقي للدين" : "إجمالي الفاتورة"}
+              <span className="text-sm font-semibold text-muted-foreground">
+                إجمالي الفاتورة
               </span>
               <span className={`text-xl font-bold ${
                 isCredit ? "text-primary" : "text-green-600"
               }`}>
-                {formatCurrency(isCredit ? Math.max(0, subtotal - downPayment) : subtotal)}
+                {formatCurrency(subtotal)}
               </span>
             </div>
+            {isCredit && (
+              <div className="flex items-center justify-between text-sm rounded-lg bg-primary/5 px-3 py-2 border border-primary/15">
+                <span className="font-semibold text-primary">المقدم (25%)</span>
+                <span className="font-bold text-base text-primary tabular-nums">
+                  {formatCurrency(Math.round(subtotal * 0.25))}
+                </span>
+              </div>
+            )}
+            {isCredit && downPayment > 0 && (
+              <div className="space-y-1.5 pt-1 border-t border-dashed">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground">
+                    المقدم المدفوع ({downPaymentMethod === "wallet" ? "محفظة" : downPaymentMethod === "instapay" ? "انستا باى" : "كاش"})
+                  </span>
+                  <span className="text-success font-semibold">-{formatCurrency(downPayment)}</span>
+                </div>
+                <div className="flex items-center justify-between text-sm font-semibold">
+                  <span className="text-muted-foreground">المتبقي للدين</span>
+                  <span className="text-primary tabular-nums">
+                    {formatCurrency(Math.max(0, subtotal - downPayment))}
+                  </span>
+                </div>
+              </div>
+            )}
           </div>
 
           <Separator />

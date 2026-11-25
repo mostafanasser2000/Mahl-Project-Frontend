@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -29,11 +29,16 @@ import {
   HardDrive,
   Clock,
   Terminal,
+  RotateCcw,
+  FolderOpen,
 } from "lucide-react";
+import { toast } from "sonner";
 import {
   useSystemHealth,
   useSyncDatabase,
   useCreateBackup,
+  useRestoreBackup,
+  downloadBackupFile,
   useBackups,
   useCheckUpdates,
   useApplyUpdates,
@@ -46,17 +51,58 @@ export default function SystemHealth() {
 
   const syncMutation = useSyncDatabase();
   const backupMutation = useCreateBackup();
+  const restoreMutation = useRestoreBackup();
   const updateMutation = useApplyUpdates();
 
-  const [selectedDirection, setSelectedDirection] = useState<"two-way" | "push" | "pull">("pull");
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [selectedDirection, setSelectedDirection] = useState<"push" | "pull" | "two-way">("push");
   const [updateLogs, setUpdateLogs] = useState<string[]>([]);
 
   const handleSync = async () => {
+    if (selectedDirection === "pull") {
+      const ok = window.confirm(
+        "تنبيه: قاعدة البيانات المحلية (SQLite) هي المصدر الأساسي. استعادة البيانات من نيون ستقوم باستبدال/تحديث البيانات المحلية بالنسخة السحابية. هل تريد المتابعة؟"
+      );
+      if (!ok) return;
+    } else if (selectedDirection === "two-way") {
+      const ok = window.confirm(
+        "تنبيه: المزامنة الثنائية ستقوم بدمج البيانات من السحابة إلى الجهاز المحلي ثم الرفع. هل تريد المتابعة؟"
+      );
+      if (!ok) return;
+    }
     await syncMutation.mutateAsync(selectedDirection);
   };
 
   const handleCreateBackup = async () => {
     await backupMutation.mutateAsync();
+  };
+
+  const handleRestoreFromFilename = async (filename: string) => {
+    const ok = window.confirm(
+      `هل أنت متأكد من استعادة قاعدة البيانات من النسخة:\n${filename}؟\nسيتم أخذ نسخة أمان تلقائية للوضع الحالي قبل الاستعادة.`
+    );
+    if (!ok) return;
+    await restoreMutation.mutateAsync({ filename });
+  };
+
+  const handleRestoreFromFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    const ok = window.confirm(
+      `هل أنت متأكد من استعادة قاعدة البيانات من الملف:\n${file.name}؟\nسيتم أخذ نسخة أمان تلقائية للوضع الحالي قبل الاستعادة.`
+    );
+    if (!ok) return;
+    await restoreMutation.mutateAsync({ file });
+  };
+
+  const handleDownloadBackup = async (filename: string) => {
+    try {
+      await downloadBackupFile(filename);
+      toast.success("بدأ تحميل ملف النسخة الاحتياطية");
+    } catch (err: any) {
+      toast.error(err.message || "فشل تحميل الملف");
+    }
   };
 
   const handleApplyUpdate = async () => {
@@ -250,38 +296,36 @@ export default function SystemHealth() {
               <div className="flex flex-wrap gap-2 pt-1">
                 <Button
                   type="button"
-                  variant={selectedDirection === "pull" ? "default" : "outline"}
-                  onClick={() => setSelectedDirection("pull")}
-                  className="gap-2 font-semibold"
-                >
-                  <Download className="h-4 w-4" />
-                  تنزيل من السحاب (استيراد كافة البيانات للجهاز)
-                </Button>
-                <Button
-                  type="button"
                   variant={selectedDirection === "push" ? "default" : "outline"}
                   onClick={() => setSelectedDirection("push")}
                   className="gap-2 font-semibold"
                 >
                   <Upload className="h-4 w-4" />
-                  رفع إلى السحاب (نسخ احتياطي في نيون)
+                  رفع إلى السحاب (نسخ احتياطي في نيون - الأساسي)
                 </Button>
                 <Button
                   type="button"
-                  variant={selectedDirection === "two-way" ? "default" : "outline"}
-                  onClick={() => setSelectedDirection("two-way")}
+                  variant={selectedDirection === "pull" ? "destructive" : "outline"}
+                  onClick={() => setSelectedDirection("pull")}
                   className="gap-2 font-semibold"
                 >
-                  <ArrowUpDown className="h-4 w-4" />
-                  مزامنة ذكية ثنائية (دمج الطرفين)
+                  <Download className="h-4 w-4" />
+                  استعادة من السحاب (تنزيل من نيون للجهاز)
                 </Button>
               </div>
 
               {/* Safety notice */}
               <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/20 p-3 flex items-start gap-3">
                 <ShieldCheck className="h-5 w-5 text-emerald-600 shrink-0 mt-0.5" />
-                <div className="text-xs text-emerald-800 dark:text-emerald-300">
-                  <span className="font-bold">أمان وحماية تامة:</span> يتم إنشاء نسخة احتياطية فورية من قاعدة بياناتك المحلية في مجلد <code className="bg-emerald-500/20 px-1 rounded">backups</code> قبل البدء بأي مزامنة تلقائياً لضمان عدم فقدان أي معاملة أو عميل تحت أي ظرف.
+                <div className="text-xs text-emerald-800 dark:text-emerald-300 space-y-1">
+                  <div>
+                    <span className="font-bold">قاعدة البيانات المحلية (SQLite) هي المصدر الأساسي:</span> الرفع إلى نيون يتم يدوياً بواسطة المدير كنسخة احتياطية سحابية آمنة.
+                  </div>
+                  {health?.backupDir && (
+                    <div className="text-[11px] opacity-90">
+                      يتم حفظ لقطة أمان محلية تلقائياً قبل أي مزامنة في: <code className="bg-emerald-500/20 px-1 rounded" dir="ltr">{health.backupDir}</code>
+                    </div>
+                  )}
                 </div>
               </div>
             </CardContent>
@@ -362,23 +406,45 @@ export default function SystemHealth() {
         <TabsContent value="backups" className="space-y-4">
           <Card>
             <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
+              <div className="space-y-1">
                 <CardTitle className="text-lg font-bold flex items-center gap-2">
                   <HardDrive className="h-5 w-5 text-primary" />
                   النسخ الاحتياطية المحلية
                 </CardTitle>
-                <CardDescription>
-                  لقطات فورية محفوظة محلياً في مجلد <code className="bg-muted px-1 rounded">backend/prisma/backups</code>
+                <CardDescription className="flex flex-wrap items-center gap-1.5">
+                  <FolderOpen className="h-3.5 w-3.5 text-primary shrink-0" />
+                  <span>مسار الحفظ السهل على الجهاز:</span>
+                  <code className="bg-muted px-1.5 py-0.5 rounded text-foreground font-mono text-xs" dir="ltr">
+                    {health?.backupDir || "~/Documents/LedgerBook-Backups"}
+                  </code>
                 </CardDescription>
               </div>
-              <Button
-                onClick={handleCreateBackup}
-                disabled={backupMutation.isPending}
-                className="gap-2 font-bold"
-              >
-                <ShieldCheck className="h-4 w-4" />
-                {backupMutation.isPending ? "جاري الحفظ..." : "إنشاء نسخة احتياطية فورية"}
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".db"
+                  className="hidden"
+                  onChange={handleRestoreFromFile}
+                />
+                <Button
+                  variant="outline"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={restoreMutation.isPending}
+                  className="gap-2 font-semibold"
+                >
+                  <Upload className="h-4 w-4" />
+                  {restoreMutation.isPending ? "جاري الاستعادة..." : "استعادة من ملف (.db)"}
+                </Button>
+                <Button
+                  onClick={handleCreateBackup}
+                  disabled={backupMutation.isPending}
+                  className="gap-2 font-bold"
+                >
+                  <ShieldCheck className="h-4 w-4" />
+                  {backupMutation.isPending ? "جاري الحفظ..." : "إنشاء نسخة احتياطية فورية"}
+                </Button>
+              </div>
             </CardHeader>
             <CardContent>
               {backupsLoading ? (
@@ -396,6 +462,7 @@ export default function SystemHealth() {
                         <TableHead className="text-center">الحجم</TableHead>
                         <TableHead className="text-center">تاريخ الإنشاء</TableHead>
                         <TableHead className="text-center">الحالة</TableHead>
+                        <TableHead className="text-center">إجراءات</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -410,6 +477,31 @@ export default function SystemHealth() {
                             <Badge variant="outline" className="text-emerald-600 bg-emerald-500/10">
                               سليمة ومحفوظة
                             </Badge>
+                          </TableCell>
+                          <TableCell className="text-center">
+                            <div className="flex items-center justify-center gap-1.5">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => handleDownloadBackup(b.filename)}
+                                className="gap-1 h-8 text-xs"
+                                title="تنزيل نسخة على الجهاز"
+                              >
+                                <Download className="h-3.5 w-3.5" />
+                                تنزيل
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => handleRestoreFromFilename(b.filename)}
+                                disabled={restoreMutation.isPending}
+                                className="gap-1 h-8 text-xs text-amber-600 hover:text-amber-700 hover:bg-amber-500/10"
+                                title="استعادة قاعدة البيانات من هذه النسخة"
+                              >
+                                <RotateCcw className="h-3.5 w-3.5" />
+                                استعادة
+                              </Button>
+                            </div>
                           </TableCell>
                         </TableRow>
                       ))}

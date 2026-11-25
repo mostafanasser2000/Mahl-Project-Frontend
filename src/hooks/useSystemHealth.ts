@@ -12,6 +12,7 @@ export interface SystemHealthData {
     sizeFormatted: string;
     updatedAt?: string;
   };
+  backupDir?: string;
   localStats: Record<string, number>;
   cloudStats: Record<string, number>;
   lastSync: {
@@ -148,4 +149,67 @@ export function useApplyUpdates() {
       toast.error(err.message || "فشل تحديث التطبيق");
     },
   });
+}
+
+export function useRestoreBackup() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (params: { filename?: string; file?: File }) => {
+      const API_BASE = import.meta.env.VITE_API_URL || "/api";
+      const token = localStorage.getItem("auth_token");
+
+      if (params.file) {
+        const formData = new FormData();
+        formData.append("file", params.file);
+        const res = await fetch(`${API_BASE}/system/backups/restore`, {
+          method: "POST",
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+          body: formData,
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({ message: res.statusText }));
+          throw new Error(err.message || "فشلت عملية الاستعادة");
+        }
+        return res.json();
+      }
+
+      return api.post<{
+        success: boolean;
+        message: string;
+        safetyBackup: string | null;
+      }>("/system/backups/restore", { filename: params.filename });
+    },
+    onSuccess: (data) => {
+      toast.success(data.message || "تم استعادة قاعدة البيانات بنجاح!");
+      queryClient.invalidateQueries();
+    },
+    onError: (err: any) => {
+      toast.error(err.message || "فشل استعادة النسخة الاحتياطية");
+    },
+  });
+}
+
+export async function downloadBackupFile(filename: string) {
+  const API_BASE = import.meta.env.VITE_API_URL || "/api";
+  const token = localStorage.getItem("auth_token");
+
+  const res = await fetch(
+    `${API_BASE}/system/backups/${encodeURIComponent(filename)}/download`,
+    {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    }
+  );
+  if (!res.ok) {
+    throw new Error("فشل تحميل ملف النسخة الاحتياطية");
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
 }

@@ -74,8 +74,14 @@ export function CustomerTable({
                   {customer.id}
                 </TableCell>
                 <TableCell>
-                  <div className="flex items-center gap-3">
-                    <span className="font-medium">{customer.name}</span>
+                  <div className="space-y-0.5">
+                    <div className="font-medium">{customer.name}</div>
+                    {(customer.ledger_page || customer.ledger_type) && (
+                      <p className="text-xs text-muted-foreground">
+                        دفتر: {customer.ledger_type || "الجديد"}
+                        {customer.ledger_page ? ` (صفحة ${customer.ledger_page})` : ""}
+                      </p>
+                    )}
                   </div>
                 </TableCell>
                 <TableCell>
