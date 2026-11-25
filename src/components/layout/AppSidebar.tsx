@@ -175,28 +175,30 @@ export function AppSidebar({ collapsed, onToggle, mobileOpen, onMobileClose }: A
             </span>
           </div>
 
-          <Button
-            variant="ghost"
-            size="icon"
-            title="تنزيل وتحديث البيانات من السحاب"
-            disabled={syncMutation.isPending || !health?.online}
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              syncMutation.mutate("pull");
-            }}
-            className={cn(
-              "h-6 w-6 text-sidebar-foreground/80 hover:text-sidebar-foreground",
-              collapsed && "h-7 w-7"
-            )}
-          >
-            <RefreshCw
+          {isAdmin && (
+            <Button
+              variant="ghost"
+              size="icon"
+              title="رفع نسخة احتياطية إلى السحاب (Neon)"
+              disabled={syncMutation.isPending || !health?.online}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                syncMutation.mutate("push");
+              }}
               className={cn(
-                "h-3.5 w-3.5",
-                syncMutation.isPending && "animate-spin text-primary"
+                "h-6 w-6 text-sidebar-foreground/80 hover:text-sidebar-foreground",
+                collapsed && "h-7 w-7"
               )}
-            />
-          </Button>
+            >
+              <RefreshCw
+                className={cn(
+                  "h-3.5 w-3.5",
+                  syncMutation.isPending && "animate-spin text-primary"
+                )}
+              />
+            </Button>
+          )}
         </NavLink>
       </div>
 
