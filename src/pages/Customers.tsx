@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, Users, Download } from "lucide-react";
+import { Plus, Users, Download, Upload } from "lucide-react";
 import { AR } from "@/lib/constants";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SearchInput } from "@/components/shared/SearchInput";
@@ -11,10 +11,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TablePagination } from "@/components/shared/TablePagination";
 import { CustomerTable } from "@/components/customers/CustomerTable";
 import { CustomerDialog } from "@/components/customers/CustomerDialog";
+import { BatchImportCustomersDialog } from "@/components/customers/BatchImportCustomersDialog";
 import { OverdueCustomersSection } from "@/components/customers/OverdueCustomersSection";
 import {
   useCustomers,
   useCreateCustomer,
+  useBatchImportCustomers,
   Customer,
   CreateCustomerData,
 } from "@/hooks/useCustomers";
@@ -30,6 +32,7 @@ export default function Customers() {
   const [search, setSearch] = useState("");
   const [exactMatch, setExactMatch] = useState(false);
   const [customerDialogOpen, setCustomerDialogOpen] = useState(false);
+  const [batchImportOpen, setBatchImportOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
@@ -38,6 +41,7 @@ export default function Customers() {
 
   // Mutations
   const createCustomer = useCreateCustomer();
+  const batchImportCustomers = useBatchImportCustomers();
 
   // Sort customers sequentially by ID
   const sortedCustomers = [...customers].sort(
@@ -95,6 +99,12 @@ export default function Customers() {
   ) => {
     createCustomer.mutate(data, {
       onSuccess: () => setCustomerDialogOpen(false),
+    });
+  };
+
+  const handleBatchImport = (names: string[]) => {
+    batchImportCustomers.mutate(names, {
+      onSuccess: () => setBatchImportOpen(false),
     });
   };
 
@@ -167,10 +177,19 @@ export default function Customers() {
               تصدير CSV
             </Button>
             {canManage && (
-              <Button onClick={openAddDialog}>
-                <Plus className="ml-2 h-4 w-4" />
-                {AR.customers.addCustomer}
-              </Button>
+              <>
+                <Button
+                  variant="outline"
+                  onClick={() => setBatchImportOpen(true)}
+                >
+                  <Upload className="ml-2 h-4 w-4" />
+                  استيراد CSV
+                </Button>
+                <Button onClick={openAddDialog}>
+                  <Plus className="ml-2 h-4 w-4" />
+                  {AR.customers.addCustomer}
+                </Button>
+              </>
             )}
           </div>
         }
@@ -244,6 +263,14 @@ export default function Customers() {
         customer={null}
         onSave={handleCreateCustomer}
         isLoading={createCustomer.isPending}
+      />
+
+      {/* Batch Import Customers Dialog */}
+      <BatchImportCustomersDialog
+        open={batchImportOpen}
+        onOpenChange={setBatchImportOpen}
+        onImport={handleBatchImport}
+        isLoading={batchImportCustomers.isPending}
       />
     </div>
   );

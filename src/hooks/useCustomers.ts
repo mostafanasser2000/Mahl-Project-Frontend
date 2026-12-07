@@ -135,6 +135,36 @@ export function useCreateCustomer() {
   });
 }
 
+export interface BatchImportResult {
+  createdCount: number;
+  skippedCount: number;
+  totalProcessed: number;
+}
+
+export function useBatchImportCustomers() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (names: string[]) =>
+      api.post<BatchImportResult>("/customers/batch", { names }),
+    onSuccess: (result) => {
+      queryClient.invalidateQueries({ queryKey: ["customers"] });
+      queryClient.invalidateQueries({ queryKey: ["overdue-customers"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
+      if (result.skippedCount > 0) {
+        toast.success(
+          `تم استيراد ${result.createdCount} عميل (وتم تخطي ${result.skippedCount} اسم مكرر)`,
+        );
+      } else {
+        toast.success(`تم استيراد ${result.createdCount} عميل بنجاح`);
+      }
+    },
+    onError: (error: Error) => {
+      console.error("Error importing customers:", error);
+      toast.error("حدث خطأ أثناء استيراد العملاء");
+    },
+  });
+}
+
 export function useUpdateCustomer() {
   const queryClient = useQueryClient();
   return useMutation({
