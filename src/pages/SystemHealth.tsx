@@ -47,7 +47,19 @@ import {
 export default function SystemHealth() {
   const { data: health, isLoading: healthLoading, refetch: refetchHealth } = useSystemHealth();
   const { data: backups = [], isLoading: backupsLoading } = useBackups();
-  const { data: updateStatus, isLoading: updatesLoading, refetch: refetchUpdates } = useCheckUpdates();
+  const {
+    data: updateStatus,
+    isLoading: updatesLoading,
+    isFetching: updatesFetching,
+    refetch: refetchUpdates,
+  } = useCheckUpdates();
+
+  const hasUpdates = Boolean(
+    updateStatus &&
+      (updateStatus.updateAvailable ||
+        updateStatus.backend.behind > 0 ||
+        updateStatus.frontend.behind > 0)
+  );
 
   const syncMutation = useSyncDatabase();
   const backupMutation = useCreateBackup();
@@ -226,9 +238,9 @@ export default function SystemHealth() {
           </CardHeader>
           <CardContent>
             <div className="text-base font-bold">
-              {updatesLoading ? (
+              {updatesLoading || updatesFetching ? (
                 "جاري الفحص..."
-              ) : updateStatus?.updateAvailable ? (
+              ) : hasUpdates ? (
                 <span className="text-blue-600 font-bold flex items-center gap-1">
                   <RefreshCw className="h-4 w-4 animate-spin text-blue-500" />
                   تحديث متاح للتحميل
@@ -531,15 +543,21 @@ export default function SystemHealth() {
                 <Button
                   variant="outline"
                   onClick={() => refetchUpdates()}
-                  disabled={updatesLoading}
+                  disabled={updatesLoading || updatesFetching}
                   className="gap-1.5"
                 >
-                  <RefreshCw className={`h-4 w-4 ${updatesLoading ? "animate-spin" : ""}`} />
+                  <RefreshCw className={`h-4 w-4 ${updatesLoading || updatesFetching ? "animate-spin" : ""}`} />
                   فحص التحديثات
                 </Button>
                 <Button
                   onClick={handleApplyUpdate}
-                  disabled={updateMutation.isPending || !health?.online}
+                  disabled={
+                    updateMutation.isPending ||
+                    updatesLoading ||
+                    updatesFetching ||
+                    !health?.online ||
+                    !hasUpdates
+                  }
                   className="gap-2 font-bold"
                 >
                   <Download className="h-4 w-4" />
