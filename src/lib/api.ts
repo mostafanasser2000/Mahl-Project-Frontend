@@ -3,6 +3,21 @@ const BACKEND_BASE = import.meta.env.VITE_API_URL
   ? import.meta.env.VITE_API_URL.replace(/\/api\/?$/, '')
   : '';
 
+const AUTH_TOKEN_KEY = 'auth_token';
+
+export function getAuthToken(): string | null {
+  return sessionStorage.getItem(AUTH_TOKEN_KEY);
+}
+
+export function setAuthToken(token: string): void {
+  sessionStorage.setItem(AUTH_TOKEN_KEY, token);
+}
+
+export function clearAuthToken(): void {
+  sessionStorage.removeItem(AUTH_TOKEN_KEY);
+  localStorage.removeItem(AUTH_TOKEN_KEY);
+}
+
 export function getImageUrl(path?: string | null): string {
   if (!path) return '';
   if (path.startsWith('http') || path.startsWith('data:')) return path;
@@ -18,7 +33,7 @@ class ApiError extends Error {
 }
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const token = localStorage.getItem('auth_token');
+  const token = getAuthToken();
   const response = await fetch(`${API_BASE}${path}`, {
     method,
     headers: {
@@ -44,7 +59,7 @@ export const api = {
 };
 
 export async function uploadImage(file: File): Promise<string> {
-  const token = localStorage.getItem('auth_token');
+  const token = getAuthToken();
   const formData = new FormData();
   formData.append('image', file);
 

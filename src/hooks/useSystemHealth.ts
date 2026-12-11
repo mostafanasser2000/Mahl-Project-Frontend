@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { api } from "@/lib/api";
+import { api, getAuthToken } from "@/lib/api";
 import { toast } from "sonner";
 
 export interface SystemHealthData {
@@ -157,7 +157,7 @@ export function useRestoreBackup() {
   return useMutation({
     mutationFn: async (params: { filename?: string; file?: File }) => {
       const API_BASE = import.meta.env.VITE_API_URL || "/api";
-      const token = localStorage.getItem("auth_token");
+      const token = getAuthToken();
 
       if (params.file) {
         const formData = new FormData();
@@ -192,7 +192,7 @@ export function useRestoreBackup() {
 
 export async function downloadBackupFile(filename: string) {
   const API_BASE = import.meta.env.VITE_API_URL || "/api";
-  const token = localStorage.getItem("auth_token");
+  const token = getAuthToken();
 
   const res = await fetch(
     `${API_BASE}/system/backups/${encodeURIComponent(filename)}/download`,

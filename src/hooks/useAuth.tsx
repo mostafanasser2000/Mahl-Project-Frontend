@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
-import { api } from "@/lib/api";
+import { useQueryClient } from "@tanstack/react-query";
+import { api, getAuthToken, setAuthToken, clearAuthToken } from "@/lib/api";
 import { PermissionKey } from "@/lib/permissions";
 
 export type AppRole = "admin" | "worker";
@@ -29,14 +30,17 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const queryClient = useQueryClient();
 
   useEffect(() => {
-    const token = localStorage.getItem("auth_token");
+    // Ensure stale localStorage tokens never bypass the launch user selection screen
+    localStorage.removeItem("auth_token");
+    const token = getAuthToken();
     if (token) {
       api
         .get<AuthUser>("/auth/me")
         .then((u) => setUser(u))
-        .catch(() => localStorage.removeItem("auth_token"))
+        .catch(() => clearAuthToken())
         .finally(() => setIsLoading(false));
     } else {
       setIsLoading(false);
@@ -52,7 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         token: string;
         user: AuthUser;
       }>("/auth/login", { username, password });
-      localStorage.setItem("auth_token", token);
+      setAuthToken(token);
       setUser(u);
       return { error: null };
     } catch (err: unknown) {
@@ -63,7 +67,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = () => {
-    localStorage.removeItem("auth_token");
+    clearAuthToken();
+    queryClient.clear();
     setUser(null);
   };
 
