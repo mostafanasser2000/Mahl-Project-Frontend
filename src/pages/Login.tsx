@@ -10,7 +10,6 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardDescription } from "@/components/ui/card";
 import {
-  Store,
   User,
   Shield,
   Lock,
@@ -324,9 +323,11 @@ export default function Login() {
         /* Step 1: User Selection Screen */
         <Card className="w-full max-w-3xl shadow-xl border-2 animate-fade-in">
           <CardHeader className="text-center space-y-4 pb-6">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-primary shadow-lg">
-              <Store className="h-8 w-8 text-primary-foreground" />
-            </div>
+            <img
+              src="/logo.png"
+              alt="شعار النور للأدوات المنزلية"
+              className="mx-auto h-20 w-20 rounded-full bg-white object-contain shadow-md ring-1 ring-border/60"
+            />
             <div>
               <h1 className="text-2xl sm:text-3xl font-bold leading-none tracking-tight">
                 النور للأدوات المنزلية

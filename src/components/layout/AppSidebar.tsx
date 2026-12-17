@@ -81,9 +81,11 @@ export function AppSidebar({ collapsed, onToggle, mobileOpen, onMobileClose }: A
       {/* Logo */}
       <div className="flex h-14 items-center justify-between border-b border-sidebar-border px-3.5">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-sidebar-primary">
-            <Store className="h-5 w-5 text-sidebar-primary-foreground" />
-          </div>
+          <img
+            src="/logo.png"
+            alt="النور للأدوات المنزلية"
+            className="h-9 w-9 shrink-0 rounded-full bg-white object-contain shadow-sm"
+          />
           <span
             className={cn(
               "text-sm font-bold text-sidebar-foreground truncate",

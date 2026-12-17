@@ -38,6 +38,12 @@ export function AppLayout({ children }: AppLayoutProps) {
           >
             <Menu className="h-5 w-5" />
           </button>
+          <img
+            src="/logo.png"
+            alt=""
+            aria-hidden="true"
+            className="h-8 w-8 shrink-0 rounded-full bg-white object-contain ring-1 ring-border/50"
+          />
           <span className="text-sm font-bold truncate">النور للأدوات المنزلية</span>
         </div>
       </header>

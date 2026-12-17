@@ -11,7 +11,7 @@ import {
   CardTitle,
   CardDescription,
 } from "@/components/ui/card";
-import { Store, User, Lock, Loader2, Shield } from "lucide-react";
+import { User, Lock, Loader2, Shield } from "lucide-react";
 import { toast } from "sonner";
 
 export default function SetupAdmin() {
@@ -111,9 +111,11 @@ export default function SetupAdmin() {
     <div className="min-h-screen bg-gradient-to-br from-primary/10 via-background to-secondary/10 flex items-center justify-center p-4">
       <Card className="w-full max-w-md shadow-xl border-2">
         <CardHeader className="text-center space-y-4 pb-8">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-primary shadow-lg">
-            <Store className="h-8 w-8 text-primary-foreground" />
-          </div>
+          <img
+            src="/logo.png"
+            alt="شعار النور للأدوات المنزلية"
+            className="mx-auto h-20 w-20 rounded-full bg-white object-contain shadow-md ring-1 ring-border/60"
+          />
           <div>
             <CardTitle className="text-2xl font-bold">النور للأدوات المنزلية - إعداد النظام</CardTitle>
             <CardDescription className="mt-2">
