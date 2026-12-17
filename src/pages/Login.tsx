@@ -448,32 +448,9 @@ export default function Login() {
                         </div>
 
                         <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="font-bold text-base text-foreground truncate">
-                              {profile.fullName}
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-2 mt-1">
-                            <Badge
-                              variant={isAdmin ? "default" : "secondary"}
-                              className="text-[11px] px-2 py-0 h-5 gap-1 font-medium"
-                            >
-                              {isAdmin ? (
-                                <Shield className="h-3 w-3" />
-                              ) : (
-                                <User className="h-3 w-3" />
-                              )}
-                              {isAdmin ? AR.auth.adminRole : AR.auth.workerRole}
-                            </Badge>
-                            {profile.fullName !== profile.username && (
-                              <span
-                                className="text-xs text-muted-foreground font-mono truncate"
-                                dir="ltr"
-                              >
-                                @{profile.username}
-                              </span>
-                            )}
-                          </div>
+                          <span className="block font-bold text-base text-foreground truncate">
+                            {profile.fullName}
+                          </span>
                         </div>
 
                         <ChevronLeft
